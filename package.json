@@ -3,7 +3,7 @@
   "version": "0.3.11",
   "license": "MIT",
   "private": true,
-  "description": "Lutin, un bureau pour OpenCode",
+  "description": "A Windows desktop app for OpenCode",
   "scripts": {
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test",

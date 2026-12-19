@@ -2,7 +2,7 @@
 name = "lutin"
 version = "0.3.11"
 license = "MIT"
-description = "Lutin, un bureau pour OpenCode"
+description = "A Windows desktop app for OpenCode"
 edition = "2024"
 # `ChildExt::main_thread_handle` (reprise du serveur lancÃ© suspendu) est stable depuis 1.100.
 rust-version = "1.100"
