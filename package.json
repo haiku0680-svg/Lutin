@@ -1,6 +1,6 @@
 {
   "name": "lutin",
-  "version": "0.3.11",
+  "version": "0.3.14",
   "license": "MIT",
   "private": true,
   "description": "A Windows desktop app for OpenCode",

@@ -1,6 +1,6 @@
 [package]
 name = "lutin"
-version = "0.3.11"
+version = "0.3.14"
 license = "MIT"
 description = "A Windows desktop app for OpenCode"
 edition = "2024"

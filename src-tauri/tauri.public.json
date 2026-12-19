@@ -1,7 +1,7 @@
 {
   "productName": "Lutin Public",
   "identifier": "dev.lutin.public",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "bundle": {
     "publisher": "Lutin",
     "resources": [
