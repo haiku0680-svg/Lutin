@@ -1,0 +1,235 @@
+/* Le lutin et son scanner : les deux indicateurs d'activité de l'app. */
+
+/* ── Sprite ───────────────────────────────────────────────────────────────────────────── */
+
+.lutin {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.lutin-hat {
+  fill: var(--lutin-hat);
+}
+
+.lutin-shine {
+  fill: var(--lutin-shine);
+}
+
+.lutin-body {
+  fill: var(--lutin-body);
+}
+
+.lutin-eye {
+  fill: var(--lutin-eye);
+}
+
+/* Les accessoires prennent la couleur sémantique de l'humeur. */
+.lutin-mark {
+  fill: var(--accent);
+}
+
+.lutin[data-mood='thinking'] .lutin-mark {
+  fill: var(--think);
+}
+
+.lutin[data-mood='working'] .lutin-mark {
+  fill: var(--info);
+}
+
+.lutin[data-mood='waiting'] .lutin-mark {
+  fill: var(--warn);
+}
+
+.lutin[data-mood='error'] .lutin-mark {
+  fill: var(--err);
+}
+
+.lutin[data-mood='done'] .lutin-mark {
+  fill: var(--ok);
+}
+
+.lutin[data-mood='writing'] .lutin-mark,
+.lutin[data-mood='sleeping'] .lutin-mark {
+  fill: var(--fg-mute);
+}
+
+.lutin[data-mood='sleeping'] {
+  opacity: 0.8;
+}
+
+/* ── Scanner ──────────────────────────────────────────────────────────────────────────── */
+
+.scanner {
+  --cell: 5px;
+  --gap: 2px;
+  /* Durée d'un pas de la tête. La boucle complète (aller-retour) dure 14 pas. */
+  --slot: 70ms;
+  --scan-color: var(--accent);
+
+  display: inline-flex;
+  flex: none;
+  gap: var(--gap);
+  vertical-align: middle;
+}
+
+.scanner[data-size='sm'] {
+  --cell: 4px;
+  --gap: 1px;
+}
+
+.scanner[data-size='lg'] {
+  --cell: 8px;
+  --gap: 3px;
+}
+
+.scanner[data-tone='think'] {
+  --scan-color: var(--think);
+}
+
+.scanner[data-tone='info'] {
+  --scan-color: var(--info);
+}
+
+.scanner[data-tone='warn'] {
+  --scan-color: var(--warn);
+}
+
+.scanner[data-tone='err'] {
+  --scan-color: var(--err);
+}
+
+.scanner[data-tone='ok'] {
+  --scan-color: var(--ok);
+}
+
+.scanner-cell {
+  position: relative;
+  width: var(--cell);
+  height: var(--cell);
+  background: var(--line-strong);
+}
+
+/* Deux calques par cellule : l'un s'allume au passage aller de la tête, l'autre au retour.
+   Chaque calque joue la même animation, décalée selon la position de la cellule ; les
+   délais négatifs font démarrer la boucle « en cours de route », sans temps mort. */
+.scanner-cell::before,
+.scanner-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--scan-color);
+  opacity: 0;
+}
+
+.scanner[data-mode='scan'] .scanner-cell::before,
+.scanner[data-mode='scan'] .scanner-cell::after {
+  animation: scanner-pass calc(var(--slot) * 14) steps(1, end) infinite;
+}
+
+.scanner[data-mode='scan'] .scanner-cell::before {
+  animation-delay: calc(var(--slot) * (var(--i) - 14));
+}
+
+.scanner[data-mode='scan'] .scanner-cell::after {
+  animation-delay: calc(var(--slot) * (0 - var(--i)));
+}
+
+/* Un pas = 1/14 de la boucle : la tête à pleine intensité, puis trois pas de traînée. */
+@keyframes scanner-pass {
+  0% {
+    opacity: 1;
+  }
+  7.143% {
+    opacity: 0.55;
+  }
+  14.286% {
+    opacity: 0.3;
+  }
+  21.429% {
+    opacity: 0.14;
+  }
+  28.571%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.scanner[data-mode='pulse'] .scanner-cell::before {
+  animation: scanner-pulse 1.1s steps(1, end) infinite;
+}
+
+@keyframes scanner-pulse {
+  0% {
+    opacity: 0.95;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+.scanner[data-mode='still'] .scanner-cell::before {
+  opacity: 0.85;
+}
+
+/* Sans animation, le balayage devient un dégradé fixe : l'état reste lisible. */
+@media (prefers-reduced-motion: reduce) {
+  .scanner[data-mode='scan'] .scanner-cell::before {
+    animation: none;
+    opacity: calc(0.15 + var(--i) * 0.11);
+  }
+
+  .scanner[data-mode='scan'] .scanner-cell::after {
+    animation: none;
+  }
+
+  .scanner[data-mode='pulse'] .scanner-cell::before {
+    animation: none;
+    opacity: 0.85;
+  }
+}
+
+/* ── Ligne d'activité ─────────────────────────────────────────────────────────────────── */
+
+.activity-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 34px;
+  font-size: var(--text-sm);
+  color: var(--fg-soft);
+}
+
+.activity-line-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.activity-line-detail {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-mute);
+}
+
+.activity-line-time {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-mute);
+}
+
+.activity-line[data-mood='error'] .activity-line-label {
+  color: var(--err);
+}
+
+.activity-line[data-mood='waiting'] .activity-line-label {
+  color: var(--warn);
+}
+
+.activity-line[data-mood='done'] .activity-line-label {
+  color: var(--ok);
+}

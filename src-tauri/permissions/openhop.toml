@@ -1,0 +1,16 @@
+# Rotation d'adresse WARP (openhop intégré) : commandes sans argument réseau, pilotées
+# uniquement par des constantes de Lutin. Accordées à la fenêtre principale, comme le serveur.
+[[permission]]
+identifier = "allow-openhop-status"
+description = "Autorise à lire l'état de Cloudflare WARP (installé, connecté, mode)."
+commands.allow = ["openhop_status"]
+
+[[permission]]
+identifier = "allow-openhop-set-enabled"
+description = "Autorise à activer ou couper le routage du serveur OpenCode par le proxy WARP local."
+commands.allow = ["openhop_set_enabled"]
+
+[[permission]]
+identifier = "allow-openhop-hop"
+description = "Autorise à changer l'adresse IP de sortie de WARP (nouvel enregistrement)."
+commands.allow = ["openhop_hop"]

@@ -1,0 +1,969 @@
+/*
+ * Tableau de bord.
+ *
+ * Tout tient sur la grille de pixels : filets d'1 px, aplats sans dégradé, angles presque
+ * vifs. Une seule teinte, l'accent, dit « combien » ; elle se décline en paliers nets posés
+ * sur le fond du panneau. Les couleurs sémantiques ne servent qu'au sens : `--err` pour les
+ * échecs, `--warn` pour ce qui est resté inachevé.
+ */
+
+.dash {
+  /* Les mises en page suivent la largeur de la vue, pas celle de la fenêtre. */
+  container: dash / inline-size;
+  scrollbar-gutter: stable;
+  background: var(--bg-app);
+
+  /* Encre des graphiques : le vide, puis quatre paliers d'accent. */
+  --dash-ink-0: color-mix(in srgb, var(--fg) 9%, var(--bg-panel));
+  --dash-ink-1: color-mix(in srgb, var(--accent) 28%, var(--bg-panel));
+  --dash-ink-2: color-mix(in srgb, var(--accent) 52%, var(--bg-panel));
+  --dash-ink-3: color-mix(in srgb, var(--accent) 76%, var(--bg-panel));
+  --dash-ink-4: var(--accent);
+  /* Les mêmes paliers en ton neutre, pour les jours hors de la période choisie. */
+  --dash-dim-0: color-mix(in srgb, var(--fg) 4%, var(--bg-panel));
+  --dash-dim-1: color-mix(in srgb, var(--fg-mute) 30%, var(--bg-panel));
+  --dash-dim-2: color-mix(in srgb, var(--fg-mute) 48%, var(--bg-panel));
+  --dash-dim-3: color-mix(in srgb, var(--fg-mute) 66%, var(--bg-panel));
+  --dash-dim-4: color-mix(in srgb, var(--fg-mute) 86%, var(--bg-panel));
+}
+
+.dash-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* 1120 px de contenu : la largeur exacte d'une année de calendrier en cases de 16 px. */
+  max-width: 1168px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+/* ── En-tête ──────────────────────────────────────────────────────────────────────────── */
+
+.dash-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.dash-heading {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.dash-title {
+  font-size: var(--text-xl);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+}
+
+.dash-subtitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: 2px;
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+}
+
+.dash-subtitle-scope {
+  color: var(--fg-soft);
+}
+
+.dash-subtitle-range {
+  flex: none;
+  white-space: nowrap;
+}
+
+.dash-subtitle-range::before {
+  content: '·';
+  margin-right: var(--space-2);
+  color: var(--fg-faint);
+}
+
+.dash-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.dash-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  /* Largeur réservée : l'heure et le scanner se relaient sans faire bouger les sélecteurs. */
+  min-width: 152px;
+}
+
+.dash-updated {
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ── Contenu ──────────────────────────────────────────────────────────────────────────── */
+
+.dash-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  transition: opacity var(--dur) linear;
+}
+
+.dash-content > * {
+  min-width: 0;
+}
+
+/* Chiffres d'une demande précédente, le temps que la nouvelle réponse arrive. Le délai
+   évite un clignotement quand elle arrive tout de suite. */
+.dash-content[data-stale] {
+  opacity: 0.5;
+  transition-delay: 180ms;
+}
+
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+.dash-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.dash-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.dash-none {
+  padding: var(--space-6) var(--space-3);
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.dash-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+/* Aplat d'un élément graphique : choisi par son palier ou par sa nature. */
+.dash [data-level='0'] {
+  --dash-fill: var(--dash-ink-0);
+}
+
+.dash [data-level='1'] {
+  --dash-fill: var(--dash-ink-1);
+}
+
+.dash [data-level='2'] {
+  --dash-fill: var(--dash-ink-2);
+}
+
+.dash [data-level='3'] {
+  --dash-fill: var(--dash-ink-3);
+}
+
+.dash [data-level='4'] {
+  --dash-fill: var(--dash-ink-4);
+}
+
+.dash [data-out][data-level='0'] {
+  --dash-fill: var(--dash-dim-0);
+}
+
+.dash [data-out][data-level='1'] {
+  --dash-fill: var(--dash-dim-1);
+}
+
+.dash [data-out][data-level='2'] {
+  --dash-fill: var(--dash-dim-2);
+}
+
+.dash [data-out][data-level='3'] {
+  --dash-fill: var(--dash-dim-3);
+}
+
+.dash [data-out][data-level='4'] {
+  --dash-fill: var(--dash-dim-4);
+}
+
+.dash [data-kind='input'] {
+  --dash-fill: var(--dash-ink-4);
+}
+
+.dash [data-kind='output'] {
+  --dash-fill: var(--dash-ink-3);
+}
+
+.dash [data-kind='reasoning'] {
+  --dash-fill: var(--dash-ink-2);
+}
+
+.dash [data-kind='cacheWrite'] {
+  --dash-fill: var(--dash-ink-1);
+}
+
+.dash-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--dash-fill);
+}
+
+/* ── Chiffres clés ────────────────────────────────────────────────────────────────────── */
+
+/* Un seul bloc quadrillé : le fond du conteneur transparaît entre les tuiles et dessine
+   les filets, sans double bordure aux jonctions. */
+.dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--line);
+}
+
+.dash-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--bg-panel);
+}
+
+.dash-kpi dd {
+  margin: 0;
+}
+
+.dash-kpi-value {
+  color: var(--fg);
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.dash-kpi-hint {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+/* ── Activité ─────────────────────────────────────────────────────────────────────────── */
+
+.dash-cal-fit {
+  min-width: 0;
+}
+
+.dash-cal {
+  /* Doit rester égal à WEEKDAY_COLUMN (activity-card.tsx), qui en tient compte pour choisir
+     la taille des cases. */
+  --dash-weekday: 32px;
+  --dash-pitch: calc(var(--dash-cell) + var(--dash-gap));
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dash-cal-months,
+.dash-cal-grid {
+  display: grid;
+  grid-template-columns: var(--dash-weekday) repeat(var(--dash-weeks), var(--dash-pitch));
+}
+
+.dash-cal-months {
+  align-items: end;
+  height: 14px;
+}
+
+.dash-cal-month {
+  grid-row: 1;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dash-cal-month[data-align='end'] {
+  padding-right: var(--dash-gap);
+  text-align: right;
+}
+
+.dash-cal-grid {
+  grid-auto-rows: var(--dash-pitch);
+}
+
+/* Les rangées existent pour les lecteurs d'écran ; à l'œil, leurs cases se rangent
+   directement dans la grille. */
+.dash-cal-row {
+  display: contents;
+}
+
+.dash-cal-weekday {
+  display: flex;
+  align-items: center;
+  height: var(--dash-cell);
+  line-height: 1;
+}
+
+/* Une case réagit sur tout son pas (le carré et l'espace qui le suit) : le pointeur ne
+   tombe jamais « entre deux cases », la bulle ne clignote pas en glissant de l'une à l'autre. */
+.dash-cal-cell,
+.dash-cal-void {
+  display: block;
+  width: var(--dash-pitch);
+  height: var(--dash-pitch);
+}
+
+.dash-cal-cell::before {
+  content: '';
+  display: block;
+  width: var(--dash-cell);
+  height: var(--dash-cell);
+  background: var(--dash-fill);
+}
+
+.dash-cal-cell:hover::before {
+  outline: 1px solid var(--fg-mute);
+}
+
+/* Le focus se dessine autour du carré visible plutôt qu'autour de la zone sensible. */
+.dash-cal-cell:focus-visible {
+  outline: none;
+}
+
+.dash-cal-cell:focus-visible::before {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+
+.dash-cal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+.dash-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+.dash-fact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.dash-fact strong {
+  color: var(--fg-soft);
+  font-weight: 600;
+}
+
+.dash-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.dash-legend-key,
+.dash-legend-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dash-legend-key .dash-swatch,
+.dash-legend-scale > span:first-child {
+  margin-right: 3px;
+}
+
+.dash-legend-scale > span:last-child {
+  margin-left: 3px;
+}
+
+/* Bulle d'une case. Rendue dans <body> : elle ne voit que les jetons globaux. Un filet net
+   la détache du fond, sans ombre. */
+.dash-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-pop);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--fg);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  pointer-events: none;
+  /* Montrée par le script une fois placée, pour ne jamais apparaître au mauvais endroit. */
+  visibility: hidden;
+}
+
+.dash-tip-date {
+  color: var(--fg-soft);
+}
+
+.dash-tip-date::first-letter {
+  text-transform: uppercase;
+}
+
+.dash-tip-value {
+  color: var(--fg-mute);
+  font-weight: 600;
+}
+
+.dash-tip-value[data-active] {
+  color: var(--fg);
+}
+
+.dash-tip-note {
+  color: var(--fg-mute);
+  font-size: var(--text-2xs);
+}
+
+/* ── Jetons ───────────────────────────────────────────────────────────────────────────── */
+
+.dash-stack {
+  display: flex;
+  gap: 2px;
+  height: 20px;
+}
+
+.dash-stack:empty {
+  background: var(--dash-ink-0);
+}
+
+/* La largeur vient de `flex-grow`, posé par le composant ; le minimum garde visible une
+   part infime mais réelle. */
+.dash-stack-part {
+  flex: 0 1 0;
+  min-width: 2px;
+  background: var(--dash-fill);
+}
+
+.dash-tokens {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dash-token {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  min-width: 0;
+}
+
+.dash-token-name {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-soft);
+  font-size: var(--text-xs);
+}
+
+.dash-token-value {
+  color: var(--fg);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.dash-token-share {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.dash-cache {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+}
+
+.dash-cache-value {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.dash-cache-note strong {
+  color: var(--fg-soft);
+  font-weight: 600;
+}
+
+.dash-meter {
+  display: block;
+  flex: none;
+  width: 160px;
+  height: 8px;
+  background: var(--dash-ink-0);
+}
+
+.dash-meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ── Tableaux (modèles, outils) ───────────────────────────────────────────────────────── */
+
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  /* Largeurs fixées par les en-têtes : un nom très long se tronque au lieu d'élargir la carte. */
+  table-layout: fixed;
+  font-size: var(--text-sm);
+}
+
+.dash-table th,
+.dash-table td {
+  overflow: hidden;
+  padding: 0 var(--space-3);
+  font-weight: 400;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-table thead th {
+  height: var(--h-control);
+  border-bottom: 1px solid var(--line);
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* La colonne qui commande le classement. */
+.dash-table thead th[aria-sort] {
+  color: var(--fg);
+}
+
+.dash-table tbody td {
+  color: var(--fg-soft);
+}
+
+.dash-table .dash-col-num {
+  text-align: right;
+}
+
+.dash-table [data-zero] {
+  color: var(--fg-faint);
+}
+
+.dash-table [data-failed] {
+  color: var(--err);
+}
+
+.dash-models th:nth-child(2) {
+  width: 76px;
+}
+
+.dash-models th:nth-child(3) {
+  width: 80px;
+}
+
+.dash-models th:nth-child(4) {
+  width: 88px;
+}
+
+.dash-models tbody th {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-1);
+}
+
+.dash-model-name {
+  display: block;
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.dash-model-ref {
+  display: block;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.dash-bar-row td {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.dash-models tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dash-bar {
+  display: block;
+  height: 6px;
+  background: var(--dash-ink-0);
+}
+
+.dash-bar-fill {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  background: var(--accent);
+}
+
+.dash-tools th:nth-child(2) {
+  width: 72px;
+}
+
+.dash-tools th:nth-child(3) {
+  width: 124px;
+}
+
+.dash-tools th:nth-child(4) {
+  width: 72px;
+}
+
+.dash-tools th:nth-child(5) {
+  width: 128px;
+}
+
+.dash-tools tbody tr > * {
+  height: 32px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dash-tools tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.dash-tool-name {
+  display: block;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.dash-rate {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dash-rate-bar {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 6px;
+  background: var(--dash-ink-0);
+}
+
+.dash-rate-bar > span {
+  flex: 0 1 0;
+  min-width: 2px;
+}
+
+/* Les réussites restent neutres : seuls les écarts prennent une couleur, et un échec se
+   repère d'un coup d'œil même là où l'accent du thème tire sur le rouge. */
+.dash-rate-bar > [data-outcome='succeeded'] {
+  background: var(--fg-mute);
+}
+
+.dash-rate-bar > [data-outcome='failed'] {
+  background: var(--err);
+}
+
+.dash-rate-bar > [data-outcome='unfinished'] {
+  background: var(--warn);
+}
+
+.dash-rate-value {
+  flex: none;
+  width: 44px;
+  text-align: right;
+}
+
+/* ── États ────────────────────────────────────────────────────────────────────────────── */
+
+.dash-state {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 340px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.dash-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.dash-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--err) 45%, transparent);
+  border-radius: var(--radius);
+  background: var(--err-soft);
+  font-size: var(--text-sm);
+}
+
+.dash-notice > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--err);
+  stroke-width: 1.75;
+}
+
+.dash-notice-text {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  min-width: 0;
+}
+
+.dash-notice-text strong {
+  font-weight: 600;
+}
+
+.dash-notice-detail {
+  color: var(--fg-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+/* ── Squelette ────────────────────────────────────────────────────────────────────────── */
+
+.dash-bone {
+  display: block;
+  background: var(--dash-ink-0);
+}
+
+.dash-bone[data-bone='label'] {
+  width: 64px;
+  height: 8px;
+}
+
+.dash-bone[data-bone='hint'] {
+  width: 96px;
+  max-width: 100%;
+  height: 8px;
+}
+
+/* Les grands chiffres à venir : une trame de pixels qui s'inverse, tuile après tuile. */
+.dash-bone[data-bone='value'] {
+  width: 88px;
+  max-width: 100%;
+  height: 24px;
+  margin: var(--space-1) 0;
+  background: repeating-conic-gradient(var(--line-strong) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
+  animation: dash-dither 1.4s steps(1, end) infinite;
+}
+
+.dash-kpi:nth-child(2) .dash-bone[data-bone='value'] {
+  animation-delay: -1.2s;
+}
+
+.dash-kpi:nth-child(3) .dash-bone[data-bone='value'] {
+  animation-delay: -1s;
+}
+
+.dash-kpi:nth-child(4) .dash-bone[data-bone='value'] {
+  animation-delay: -0.8s;
+}
+
+.dash-kpi:nth-child(5) .dash-bone[data-bone='value'] {
+  animation-delay: -0.6s;
+}
+
+.dash-kpi:nth-child(6) .dash-bone[data-bone='value'] {
+  animation-delay: -0.4s;
+}
+
+.dash-kpi:nth-child(7) .dash-bone[data-bone='value'] {
+  animation-delay: -0.2s;
+}
+
+.dash-bone[data-bone='bar'] {
+  height: 20px;
+}
+
+.dash-bone[data-bone='row'] {
+  height: 12px;
+}
+
+.dash-bone[data-bone='row']:nth-child(2) {
+  width: 82%;
+}
+
+.dash-bone[data-bone='row']:nth-child(3) {
+  width: 61%;
+}
+
+.dash-bone[data-bone='row']:nth-child(4) {
+  width: 43%;
+}
+
+.dash-bone[data-bone='row']:nth-child(5) {
+  width: 27%;
+}
+
+.dash-skel-header {
+  display: flex;
+  align-items: center;
+  height: var(--h-panel-header);
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.dash-skel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-3);
+}
+
+/* Le calendrier à venir, au gabarit de la pleine largeur (cases de 16 px, pas de 20 px) :
+   un aplat que des filets couleur panneau découpent en cases, et une colonne qui le
+   parcourt case après case. */
+.dash-cal-skeleton {
+  position: relative;
+  overflow: hidden;
+  width: min(calc(100% - 32px), 1056px);
+  /* Largeur ramenée à un nombre entier de colonnes, là où le navigateur sait arrondir. */
+  width: min(calc(round(down, 100% - 28px, 20px) - 4px), 1056px);
+  height: 136px;
+  margin: 18px 0 0 32px;
+  background: var(--dash-ink-0);
+}
+
+.dash-cal-skeleton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image:
+    repeating-linear-gradient(to right, transparent 0 16px, var(--bg-panel) 16px 20px),
+    repeating-linear-gradient(to bottom, transparent 0 16px, var(--bg-panel) 16px 20px);
+}
+
+.dash-cal-skeleton::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16px;
+  background: var(--dash-ink-2);
+  animation: dash-sweep 2.65s steps(53, end) infinite;
+}
+
+@keyframes dash-dither {
+  50% {
+    background-position: 4px 0;
+  }
+}
+
+@keyframes dash-sweep {
+  to {
+    transform: translateX(1060px);
+  }
+}
+
+/* ── Vue étroite ──────────────────────────────────────────────────────────────────────── */
+
+/* Placé après les règles de base qu'il remplace (même spécificité : le dernier gagne). */
+@container dash (max-width: 1119px) {
+  /* Huit emplacements pour sept tuiles : le coût, premier de la rangée, en prend deux. */
+  .dash-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dash-kpi[data-kpi='cost'] {
+    grid-column: span 2;
+  }
+
+  .dash-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Très étroit (atelier ouvert, petite fenêtre) : deux tuiles par rangée, le coût seul en tête. */
+@container dash (max-width: 639px) {
+  .dash-inner {
+    padding: var(--space-4);
+  }
+
+  .dash-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-tokens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* La barre de réussite cède sa place : le taux chiffré reste lisible. */
+  .dash-tools th:nth-child(2),
+  .dash-tools th:nth-child(4) {
+    width: 72px;
+  }
+
+  .dash-tools th:nth-child(3) {
+    width: 88px;
+  }
+
+  .dash-rate-bar {
+    display: none;
+  }
+
+  .dash-tools th:nth-child(5) {
+    width: 120px;
+  }
+}

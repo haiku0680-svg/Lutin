@@ -1,0 +1,9 @@
+﻿[[permission]]
+identifier = "allow-browser-action"
+description = "Allows the main Lutin webview to control the isolated browser."
+commands.allow = ["browser_action"]
+
+[[permission]]
+identifier = "allow-browser-read-text"
+description = "Allows the main Lutin webview to read visible text from the isolated browser."
+commands.allow = ["browser_read_text"]

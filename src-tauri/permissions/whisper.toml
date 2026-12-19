@@ -1,0 +1,28 @@
+# Dictée locale (whisper.cpp) : la webview enregistre le micro, Rust transcrit. Ces
+# commandes ne téléchargent que les deux fichiers épinglés dans `whisper/assets.rs` et
+# n'écrivent que dans le dossier de la dictée ; la webview ne choisit ni adresse ni chemin.
+
+[[permission]]
+identifier = "allow-whisper-status"
+description = "Autorise à savoir si le moteur de dictée est installé, et la place qu'il occupe."
+commands.allow = ["whisper_status"]
+
+[[permission]]
+identifier = "allow-whisper-download"
+description = "Autorise à télécharger et installer le moteur de dictée (whisper.cpp et son modèle, fichiers épinglés et vérifiés)."
+commands.allow = ["whisper_download"]
+
+[[permission]]
+identifier = "allow-whisper-cancel-download"
+description = "Autorise à annuler le téléchargement du moteur de dictée."
+commands.allow = ["whisper_cancel_download"]
+
+[[permission]]
+identifier = "allow-whisper-remove"
+description = "Autorise à supprimer le moteur de dictée et son modèle."
+commands.allow = ["whisper_remove"]
+
+[[permission]]
+identifier = "allow-whisper-transcribe"
+description = "Autorise à transcrire un enregistrement du micro (WAV 16 kHz mono) en texte, hors ligne."
+commands.allow = ["whisper_transcribe"]

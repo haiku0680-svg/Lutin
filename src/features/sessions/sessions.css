@@ -1,0 +1,349 @@
+/* Liste des conversations (panneau de gauche). Toutes les classes sont préfixées `sessions-`. */
+
+.sessions {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ── En-tête ──────────────────────────────────────────────────────────────────────────── */
+
+.sessions-header {
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Le titre et les outils forment un seul bloc : un filet sous l'ensemble, pas entre les deux. */
+.sessions .sessions-title {
+  border-bottom: 0;
+}
+
+.sessions-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+/* ── Liste ────────────────────────────────────────────────────────────────────────────── */
+
+.sessions-scroll {
+  --sessions-group-title: 28px;
+
+  flex: 1 1 0;
+  min-height: 0;
+  /* Une ligne ramenée dans la vue ne doit pas finir sous l'intitulé de jour resté collé en haut. */
+  scroll-padding-top: var(--sessions-group-title);
+  scroll-padding-bottom: var(--space-1);
+}
+
+.sessions-tree {
+  padding-bottom: var(--space-2);
+}
+
+.sessions-group-title {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--sessions-group-title);
+  padding: var(--space-1) var(--space-3) 0;
+  background: var(--bg-panel);
+}
+
+.sessions-group-count {
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+/* ── Ligne ────────────────────────────────────────────────────────────────────────────── */
+
+.sessions-row {
+  /* Retrait d'une sous-conversation : un cran de 16 px par niveau. */
+  --sessions-indent: calc(var(--sessions-depth, 0) * var(--space-4));
+
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 5px var(--space-2) 5px calc(var(--space-3) + var(--sessions-indent));
+  color: var(--fg-soft);
+  cursor: pointer;
+}
+
+.sessions-row:hover,
+.sessions-row[data-menu-open] {
+  background: var(--bg-hover);
+}
+
+/* La conversation ouverte : fond marqué et trait d'accent, comme l'entrée active du rail. */
+.sessions-row[data-active] {
+  background: var(--bg-active);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Une réponse attendue est urgente : un trait `warn` la signale même ligne repliée dans la
+   masse. Sur la ligne ouverte, le trait d'accent garde sa place et le texte suffit. */
+.sessions-row[data-state='waiting']:not([data-active]) {
+  box-shadow: inset 2px 0 0 var(--warn);
+}
+
+.sessions-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.sessions-row-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sessions-row-title {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.sessions-row-title[data-untitled] {
+  color: var(--fg-mute);
+}
+
+.sessions-row:hover .sessions-row-title,
+.sessions-row[data-active] .sessions-row-title,
+.sessions-row[data-state='unread'] .sessions-row-title,
+.sessions-row[data-state='waiting'] .sessions-row-title {
+  color: var(--fg);
+}
+
+.sessions-row[data-state='unread'] .sessions-row-title {
+  font-weight: 650;
+}
+
+/* Le bouton « … » n'apparaît qu'au survol ou au focus : le titre lui cède alors la place. */
+.sessions-row:hover .sessions-row-title,
+.sessions-row:focus-within .sessions-row-title,
+.sessions-row[data-menu-open] .sessions-row-title {
+  padding-right: var(--h-control-sm);
+}
+
+.sessions-match {
+  border-radius: 1px;
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+.sessions-row-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 18px;
+  overflow: hidden;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.sessions-row-time,
+.sessions-row-failed {
+  flex: none;
+}
+
+/* À l'étroit, le nom du projet s'efface avant l'état de l'agent, qui compte davantage :
+   l'état ne rétrécit que s'il ne tient pas seul sur la ligne. */
+.sessions-row-status {
+  flex: none;
+  max-width: 100%;
+  color: var(--fg-soft);
+}
+
+.sessions-row-project {
+  min-width: 0;
+}
+
+/* En petit corps, `--warn` seul passe sous 4,5:1 sur les fonds clairs (3,7 sur papier) :
+   teinté vers le texte, il reste ambré et se lit dans les six thèmes. */
+.sessions-row-status[data-tone='warn'] {
+  color: color-mix(in srgb, var(--warn) 70%, var(--fg));
+}
+
+.sessions-row-failed {
+  color: var(--err);
+}
+
+/* Séparateur : un pixel carré, plutôt qu'un point médian. */
+.sessions-row-project::before,
+.sessions-row-failed::before {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 2px;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  background: var(--fg-faint);
+}
+
+/* Marque d'état : carré d'accent pour une conversation non lue, carré `warn` qui clignote
+   quand une réponse est attendue (même signal que la pastille du rail). */
+.sessions-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+}
+
+.sessions-dot[data-tone='warn'] {
+  background: var(--warn);
+  animation: caret-blink 1s steps(1, end) infinite;
+}
+
+/* ── Commandes d'une ligne ────────────────────────────────────────────────────────────── */
+
+.sessions-row-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  height: 18px;
+  padding: 0 1px 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+/* Zone de clic portée à 24 px sans grossir le bouton. */
+.sessions-row-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -1px -3px -5px;
+}
+
+.sessions-row-toggle svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+}
+
+.sessions-row-toggle:hover {
+  background: var(--bg-active);
+  color: var(--fg);
+}
+
+.sessions-row-toggle[data-attention] {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.sessions-row-more {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+  opacity: 0;
+}
+
+.sessions-row:hover .sessions-row-more,
+.sessions-row:focus-within .sessions-row-more,
+.sessions-row[data-menu-open] .sessions-row-more {
+  opacity: 1;
+}
+
+.sessions-row[data-menu-open] .sessions-row-more {
+  background: var(--bg-active);
+  color: var(--fg);
+}
+
+/* Champ de renommage : il prend la place du titre, le texte saisi au même endroit. */
+.sessions .sessions-rename {
+  width: calc(100% + 5px);
+  height: 22px;
+  margin: -2px 0 -2px -5px;
+  padding: 0 var(--space-1);
+  font-weight: 500;
+}
+
+/* ── Filets d'arborescence ────────────────────────────────────────────────────────────── */
+
+.sessions-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--space-3) + var(--sessions-column) * var(--space-4) + 5px);
+  width: 8px;
+  border-left: 1px solid var(--line-strong);
+  pointer-events: none;
+}
+
+/* La dernière sœur : le filet s'arrête à hauteur du titre. */
+.sessions-guide[data-kind='elbow'] {
+  bottom: auto;
+  height: 15px;
+}
+
+.sessions-guide[data-kind='tee']::after,
+.sessions-guide[data-kind='elbow']::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: 0;
+  width: 100%;
+  border-top: 1px solid var(--line-strong);
+}
+
+/* ── Pied de liste, états vides, avis ─────────────────────────────────────────────────── */
+
+.sessions-more {
+  padding: 0 var(--space-2) var(--space-3);
+}
+
+.sessions-empty-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sessions-notice {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line);
+  animation: pop-in var(--dur) var(--ease);
+}
+
+.sessions-notice-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+.sessions-notice-lead {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.sessions-notice-title {
+  color: var(--fg-mute);
+}

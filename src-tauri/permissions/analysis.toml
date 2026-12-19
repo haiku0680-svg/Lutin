@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-analysis-diec"
+description = "Autorise l’analyse locale en lecture seule avec Detect It Easy sur un fichier choisi."
+commands.allow = ["analysis_diec"]

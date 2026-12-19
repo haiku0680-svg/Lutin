@@ -1,0 +1,26 @@
+node_modules/
+dist/
+*.log
+
+# Secrets et réglages locaux
+.env
+.env.local
+.env.*.local
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+/src-tauri/target-public/
+/publication/
+
+/src-tauri/engine/opencode-cli.exe
+
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+.npmrc
+auth.json

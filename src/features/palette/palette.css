@@ -1,0 +1,348 @@
+/* Palette de commandes : un champ, une liste à hauteur fixe, un pied discret. */
+
+.palette {
+  overflow: hidden;
+}
+
+.palette-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ── Champ ────────────────────────────────────────────────────────────────────────────── */
+
+.palette-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: 48px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.palette-search-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--fg-mute);
+  stroke-width: 1.75;
+}
+
+.palette-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: var(--text-md);
+  user-select: text;
+  cursor: text;
+}
+
+.palette-input::placeholder {
+  color: var(--fg-faint);
+}
+
+/* Le champ est seul à recevoir le focus dans la palette : son repère est le trait de la
+   rangée, pas un contour qui collerait au bord du panneau. */
+.palette-input:focus-visible {
+  outline: none;
+}
+
+.palette-search:focus-within {
+  border-bottom-color: var(--accent-line);
+}
+
+/* Place réservée au scanner : il apparaît et disparaît sans décaler le texte. */
+.palette-pending {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  width: 40px;
+}
+
+/* ── Liste ────────────────────────────────────────────────────────────────────────────── */
+
+/* Hauteur fixe : la palette ne saute pas quand les résultats changent à chaque lettre. */
+.palette-body {
+  display: flex;
+  flex-direction: column;
+  height: min(400px, calc(100vh - 280px));
+  min-height: 160px;
+}
+
+.palette-list {
+  flex: 1 1 auto;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.palette-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.palette-section + .palette-section {
+  margin-top: var(--space-1);
+}
+
+.palette-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 28px;
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.palette-section-count {
+  color: var(--fg-faint);
+  letter-spacing: 0.04em;
+}
+
+.palette-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  /* La ligne amenée à l'écran au clavier ne colle pas au bord de la liste. */
+  scroll-margin-block: var(--space-2);
+}
+
+.palette-option[aria-selected='true'] {
+  background: var(--bg-active);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--fg);
+}
+
+.palette-option-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--fg-mute);
+}
+
+.palette-option-icon > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+
+.palette-option[aria-selected='true'] .palette-option-icon {
+  color: var(--fg);
+}
+
+/* Aperçu d'un thème : le lutin sur le fond du thème, dans ses propres couleurs (les jetons
+   sont redéfinis sous `data-theme`). */
+.palette-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-app);
+}
+
+/* Le titre garde sa place ; le texte secondaire cède la sienne en premier. */
+.palette-option-title {
+  flex: 0 1 auto;
+}
+
+.palette-option-subtitle {
+  flex: 1 1 0;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+.palette-option[data-kind='file'] .palette-option-subtitle,
+.palette-option[data-kind='project'] .palette-option-subtitle,
+.palette-option[data-kind='model'] .palette-option-subtitle {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.palette-option-meta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding-left: var(--space-2);
+}
+
+.palette-option-hint {
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+}
+
+.palette-option[aria-selected='true'] .palette-option-hint {
+  color: var(--fg-mute);
+}
+
+/* Lettres trouvées : l'accent, souligné d'un trait net, sans fond qui ferait tache. */
+.palette-mark {
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Sur le fond de la ligne choisie, l'accent des thèmes clairs tombe sous 3:1 (papier :
+   2,8) : les lettres gardent l'encre du texte, et c'est le trait d'accent, épaissi, qui
+   les signale. */
+.palette-option[aria-selected='true'] .palette-mark {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+
+/* ── Erreur d'une source, quand d'autres résultats restent affichés ───────────────────── */
+
+.palette-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--err-soft);
+  color: var(--err);
+  font-size: var(--text-xs);
+}
+
+.palette-notice > span {
+  flex: 1 1 auto;
+}
+
+.palette-notice-retry {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--h-control-sm);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  color: var(--fg-soft);
+  font-size: var(--text-xs);
+}
+
+.palette-notice-retry:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.palette-notice-retry > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── Pied ─────────────────────────────────────────────────────────────────────────────── */
+
+.palette-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 36px;
+  padding: 0 var(--space-2) 0 var(--space-2);
+  border-top: 1px solid var(--line);
+  background: var(--bg-panel);
+}
+
+.palette-modes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.palette-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--h-control-sm);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.palette-mode:hover {
+  background: var(--bg-hover);
+  color: var(--fg-soft);
+}
+
+.palette-mode[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.palette-mode-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+  color: var(--fg-soft);
+  font-size: var(--text-2xs);
+  line-height: 1;
+}
+
+.palette-mode[aria-pressed='true'] .palette-mode-prefix {
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.palette-keys {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
+}
+
+.palette-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.palette-key .ui-kbd-group + .ui-kbd-group {
+  margin-left: -3px;
+}
+
+/* Fenêtre étroite : les touches s'effacent, les modes restent. */
+@media (max-width: 720px) {
+  .palette-keys {
+    display: none;
+  }
+}

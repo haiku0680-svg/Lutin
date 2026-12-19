@@ -1,0 +1,12 @@
+# Pièces jointes du compositeur : la webview ne lit pas le disque elle-même. Ces commandes
+# ne donnent que la taille d'un chemin et les octets d'une image (pour sa vignette).
+
+[[permission]]
+identifier = "allow-attachment-inspect"
+description = "Autorise à connaître la taille et la nature (fichier ou dossier) de chemins joints à un message."
+commands.allow = ["attachment_inspect"]
+
+[[permission]]
+identifier = "allow-attachment-preview"
+description = "Autorise à lire une image jointe à un message pour en afficher la vignette."
+commands.allow = ["attachment_preview"]

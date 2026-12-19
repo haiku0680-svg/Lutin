@@ -1,0 +1,9 @@
+[[permission]]
+identifier = "allow-media-models"
+description = "Autorise la découverte des modèles multimédias OpenRouter déjà configurés dans OpenCode."
+commands.allow = ["media_models"]
+
+[[permission]]
+identifier = "allow-media-generate"
+description = "Autorise les générations d’image, de voix et de vidéo déclenchées par l’utilisateur."
+commands.allow = ["media_generate_image", "media_generate_voice", "media_start_video", "media_poll_video", "media_video_content"]

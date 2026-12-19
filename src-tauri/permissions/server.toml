@@ -1,0 +1,14 @@
+# Tant qu'une application ne déclare aucune permission pour ses propres commandes, Tauri les
+# laisse appeler depuis n'importe quelle fenêtre. Celles-ci renvoient le mot de passe du
+# serveur OpenCode : elles ne sont donc accordées qu'à la fenêtre principale, via
+# `capabilities/default.json`.
+
+[[permission]]
+identifier = "allow-server-connect"
+description = "Autorise à démarrer (ou retrouver) le serveur OpenCode local et à lire ses identifiants."
+commands.allow = ["server_connect"]
+
+[[permission]]
+identifier = "allow-server-restart"
+description = "Autorise à redémarrer le serveur OpenCode local."
+commands.allow = ["server_restart"]

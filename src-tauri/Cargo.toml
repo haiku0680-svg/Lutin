@@ -1,0 +1,60 @@
+[package]
+name = "lutin"
+version = "0.3.11"
+license = "MIT"
+description = "Lutin, un bureau pour OpenCode"
+edition = "2024"
+# `ChildExt::main_thread_handle` (reprise du serveur lancÃ© suspendu) est stable depuis 1.100.
+rust-version = "1.100"
+publish = false
+
+[features]
+bundled-engine = []
+
+[lib]
+# Un nom distinct du binaire : sous Windows, `lutin.exe` et la bibliothÃ¨que `lutin`
+# se disputeraient sinon le mÃªme `lutin.pdb`.
+name = "lutin_lib"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+# MÃªmes versions mineures que les paquets npm `@tauri-apps/*` : la CLI refuse un Ã©cart.
+tauri = { version = "2.13", features = ["unstable"] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"
+# DÃ©jÃ  tirÃ© par `tauri` (runtime) : on active juste de quoi un `oneshot` + `timeout` pour
+# le navigateur intÃ©grÃ©, sans alourdir la compilation.
+tokio = { version = "1", features = ["sync", "time"] }
+# GÃ©nÃ©rateur alÃ©atoire du systÃ¨me pour le mot de passe du serveur. Version dÃ©jÃ  tirÃ©e par
+# `tauri` : rien de plus Ã  compiler.
+getrandom = "0.3"
+# DictÃ©e locale : tÃ©lÃ©chargement du moteur whisper.cpp et de son modÃ¨le au premier usage. La
+# CSP interdit Ã  la webview toute requÃªte externe, d'oÃ¹ un client cÃ´tÃ© Rust. `ureq` plutÃ´t
+# que `reqwest` : client bloquant, sans runtime async ni pile hyper, pour deux tÃ©lÃ©chargements
+# lancÃ©s depuis un fil dÃ©diÃ© ; il sait reprendre (en-tÃªte `Range`) et dÃ©tecter une connexion
+# figÃ©e (`timeout_per_read`). TLS par rustls avec les racines webpki embarquÃ©es : rien Ã 
+# demander Ã  OpenSSL, et pas de gzip (inutile pour des binaires dÃ©jÃ  compressÃ©s).
+ureq = { version = "3.5", default-features = false, features = ["rustls"] }
+# Empreinte SHA-256 des fichiers tÃ©lÃ©chargÃ©s. Version dÃ©jÃ  prÃ©sente dans l'arbre de Tauri.
+sha2 = "0.11"
+# Extraction de `whisper-cli.exe` et de ses DLL depuis l'archive officielle (compressÃ©e en
+# deflate). Sans les fonctions par dÃ©faut (bzip2, zstd, lzma, AESâ€¦) : seul deflate, dÃ©codÃ©
+# par zlib-rs, en Rust pur, sans compilateur C.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(windows)'.dependencies]
+# Job Object : le serveur OpenCode meurt avec l'app, mÃªme si elle plante.
+# `windows-sys` plutÃ´t que `win32job` : cette version est dÃ©jÃ  compilÃ©e pour Tauri (muda,
+# rfdâ€¦), donc aucune caisse en plus, et le lancement suspendu du serveur demande de toute
+# faÃ§on d'autres appels Win32 (`ResumeThread`, `TerminateJobObject`) Ã  cÃ´tÃ© du job lui-mÃªme.
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+

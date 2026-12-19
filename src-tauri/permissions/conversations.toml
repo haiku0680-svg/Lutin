@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-conversations-import"
+description = "Autorise l’import local des archives de conversations Claude, ChatGPT et Lutin choisies par l’utilisateur."
+commands.allow = ["conversations_import", "conversations_list_claude_sessions"]

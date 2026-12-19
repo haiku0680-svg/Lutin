@@ -1,0 +1,350 @@
+/* Terminal de l'atelier : barre d'onglets, écran xterm, bandeaux d'état. Classes `term-`. */
+
+.term {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-inset);
+}
+
+/* ── Barre d'onglets ──────────────────────────────────────────────────────────────────── */
+
+.term-bar {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: var(--space-8);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-panel);
+}
+
+.term-tabs {
+  display: flex;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.term-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.term-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 88px;
+  max-width: 200px;
+  border-right: 1px solid var(--line);
+  color: var(--fg-mute);
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.term-tab:hover {
+  background: var(--bg-hover);
+  color: var(--fg-soft);
+}
+
+/* L'onglet actif se fond dans l'écran qu'il commande : même fond, filet du bas effacé. */
+.term-tab[data-active] {
+  margin-bottom: -1px;
+  background: var(--bg-inset);
+  color: var(--fg);
+}
+
+.term-tab[data-active]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.term-tab-main {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+  text-align: left;
+}
+
+.term-tab-main:focus-visible {
+  outline-offset: -2px;
+}
+
+.term-tab-title {
+  flex: 0 1 auto;
+}
+
+.term-tab-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--ok);
+}
+
+.term-tab-dot[data-tone='warn'] {
+  background: var(--warn);
+  animation: caret-blink 1s steps(1, end) infinite;
+}
+
+.term-tab-dot[data-tone='err'] {
+  background: var(--err);
+}
+
+.term-tab-dot[data-tone='mute'] {
+  background: var(--fg-faint);
+}
+
+.term-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--h-control-sm);
+  height: var(--h-control-sm);
+  margin-right: var(--space-1);
+  border-radius: var(--radius);
+  color: var(--fg-faint);
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast),
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.term-tab-close svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+}
+
+.term-tab:hover .term-tab-close,
+.term-tab[data-active] .term-tab-close,
+.term-tab:focus-within .term-tab-close {
+  opacity: 1;
+}
+
+.term-tab-close:hover {
+  background: var(--bg-active);
+  color: var(--fg);
+}
+
+.term-tab-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--h-control-sm);
+  margin: 0 var(--space-1) 0 var(--space-2);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+  color: var(--fg);
+  font-size: var(--text-xs);
+  user-select: text;
+  cursor: text;
+}
+
+.term-tab-input:focus-visible {
+  outline: none;
+}
+
+.term-bar-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0;
+  padding: 0 var(--space-1);
+}
+
+/* ── Écran ────────────────────────────────────────────────────────────────────────────── */
+
+.term-body {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.term-viewport {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* L'élément d'un terminal, posé ici par `TerminalSession`. La marge intérieure est sur
+   lui et non sur le parent direct d'xterm, dont FitAddon lit la largeur brute. */
+.term-screen {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-2) var(--space-1) var(--space-1) var(--space-3);
+  background: var(--bg-inset);
+}
+
+.term-screen-mount {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.term-screen .xterm {
+  height: 100%;
+}
+
+/* L'écran sélectionne lui-même son texte : la règle « pas de sélection » de l'app ne s'applique pas. */
+.term-screen .xterm,
+.term-screen .xterm * {
+  user-select: text;
+}
+
+.term-screen .xterm-viewport {
+  background: var(--bg-inset) !important;
+}
+
+/* xterm n'a qu'une zone de saisie invisible : le focus se signale sur l'écran entier. */
+.term-viewport:has(.xterm.focus) {
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.term-cover {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-inset);
+  animation: fade-in var(--dur) steps(3, end);
+}
+
+.term-cover > .ui-state {
+  height: auto;
+}
+
+.term-opening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.term-opening-text {
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+}
+
+.term-opening-hint {
+  max-width: 44ch;
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+/* Champ éphémère de la copie de secours : hors de vue, mais sélectionnable. */
+.term-copy-buffer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── Bandeaux ─────────────────────────────────────────────────────────────────────────── */
+
+.term-banner {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--h-panel-header);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-top: 1px solid var(--line);
+  background: var(--bg-panel);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  animation: pop-in var(--dur) steps(3, end);
+}
+
+.term-banner-text {
+  flex: 1 1 auto;
+}
+
+.term-banner-pixel {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--fg-faint);
+}
+
+.term-banner[data-tone='warn'] {
+  border-top-color: var(--warn-soft);
+}
+
+.term-banner[data-tone='warn'] .term-banner-pixel {
+  background: var(--warn);
+}
+
+.term-banner[data-tone='err'] {
+  background: var(--err-soft);
+  color: var(--fg);
+}
+
+.term-banner[data-tone='err'] .term-banner-pixel {
+  background: var(--err);
+}
+
+.term-server-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.term-server-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-panel);
+}
+
+.term-server-tools .term-server-link {
+  min-width: 0;
+  padding: 0;
+}
+
+.term-server-link .ui-input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 650px) {
+  .term-server-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,1745 @@
+/* Les réglages : une liste de sections et, à côté, la section ouverte dans une colonne de
+   lecture. Aucune couleur en dur : tout vient des jetons, y compris dans les aperçus de thème,
+   qui redéfinissent simplement les jetons sur place avec `data-theme`. */
+
+/* ── Ossature ─────────────────────────────────────────────────────────────────────────── */
+
+.settings {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-app);
+}
+
+.settings[data-layout='stacked'] {
+  flex-direction: column;
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  /* Assez large pour le plus long intitulé, « Agents, commandes, compétences », même en gras. */
+  width: 280px;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--bg-panel);
+}
+
+.settings-nav-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: var(--h-panel-header);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 1px;
+  min-height: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.settings-tab {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--h-control-lg);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  text-align: left;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.settings-tab > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
+  color: var(--fg-mute);
+}
+
+/* Le lutin d'un pixel par case fait 15 px : il tient dans la case d'une icône. */
+.settings-tab-lutin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.settings-tab:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+/* Le filet d'accent est une ombre nette (sans flou) : il ne décale pas le contenu. */
+.settings-tab[aria-selected='true'] {
+  background: var(--bg-active);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.settings-tab[aria-selected='true'] > svg {
+  color: var(--accent);
+}
+
+.settings-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.settings-nav-foot {
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.04em;
+}
+
+/* Quand la place manque, la liste passe au-dessus et s'enroule sur plusieurs lignes. */
+.settings[data-layout='stacked'] .settings-nav {
+  width: auto;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings[data-layout='stacked'] .settings-tabs {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  overflow: visible;
+}
+
+.settings[data-layout='stacked'] .settings-tab {
+  height: var(--h-control);
+  padding: 0 var(--space-2);
+}
+
+.settings[data-layout='stacked'] .settings-tab[aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.settings[data-layout='stacked'] .settings-nav-foot {
+  display: none;
+}
+
+.settings-main {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  /* Le contenu s'adapte à la largeur de sa colonne, pas à celle de la fenêtre. */
+  container: settings-main / inline-size;
+}
+
+.settings-main:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ── Page d'une section ───────────────────────────────────────────────────────────────── */
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 808px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-8) var(--space-12);
+}
+
+.settings-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.settings-page-title {
+  color: var(--fg);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+}
+
+.settings-page-lead {
+  max-width: 66ch;
+  color: var(--fg-soft);
+  font-size: var(--text-md);
+  line-height: var(--leading);
+  text-wrap: pretty;
+}
+
+.settings-page-lead .ui-kbd-group,
+.settings-group-hint .ui-kbd-group {
+  vertical-align: 1px;
+}
+
+.settings-scope {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-1);
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+}
+
+.settings-scope > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.6;
+}
+
+.settings-scope > span {
+  flex: none;
+}
+
+.settings-scope strong {
+  color: var(--fg-soft);
+  font-weight: 600;
+}
+
+.settings-scope > .settings-scope-path {
+  flex: 0 1 auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.settings-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--h-control);
+}
+
+.settings-group-head > h3 {
+  flex: none;
+  color: var(--fg-soft);
+}
+
+.settings-group-meta {
+  flex: 0 1 auto;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.settings-group-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.settings-group-hint {
+  max-width: 66ch;
+  margin-top: calc(var(--space-2) * -1);
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.settings-keyhint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* ── Surfaces communes ────────────────────────────────────────────────────────────────── */
+
+.settings-card {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+/* Chargement, vide, erreur : la même hauteur pour les trois, pour que la page ne saute pas
+   quand l'un remplace l'autre. */
+.settings-card-state {
+  display: flex;
+  min-height: 176px;
+}
+
+.settings-card-state > .ui-state {
+  flex: 1 1 auto;
+  height: auto;
+}
+
+.settings-facts {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-fact {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.settings-fact + .settings-fact {
+  border-top: 1px solid var(--line);
+}
+
+.settings-fact > dt {
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+}
+
+.settings-fact > dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.settings-fact-code {
+  max-width: 100%;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+  line-height: var(--leading);
+  overflow-wrap: anywhere;
+}
+
+.settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.settings-link > svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.75;
+}
+
+/* Une remarque neutre reste neutre : la couleur n'arrive qu'avec un avertissement ou une erreur. */
+.settings-notice {
+  --notice-color: var(--line-strong);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--notice-color);
+  background: var(--bg-inset);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.settings-notice[data-tone='warn'] {
+  --notice-color: var(--warn);
+
+  background: var(--warn-soft);
+}
+
+.settings-notice[data-tone='err'] {
+  --notice-color: var(--err);
+
+  background: var(--err-soft);
+}
+
+.settings-notice > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  stroke-width: 1.75;
+  color: var(--fg-mute);
+}
+
+.settings-notice[data-tone='warn'] > svg,
+.settings-notice[data-tone='err'] > svg {
+  color: var(--notice-color);
+}
+
+.settings-notice-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-notice-text strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.settings-notice-action {
+  flex: none;
+}
+
+/* ── Apparence : galerie des thèmes ───────────────────────────────────────────────────── */
+
+.settings-themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+  gap: var(--space-3);
+}
+
+.settings-theme {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  text-align: left;
+  transition:
+    border-color var(--dur-fast),
+    background var(--dur-fast);
+}
+
+.settings-theme:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-raised);
+}
+
+/* Cadre de deux pixels pour le thème en service : un filet d'accent doublé d'une ombre nette. */
+.settings-theme[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* L'anneau de focus se détache du cadre de sélection au lieu de se confondre avec lui. */
+.settings-theme:focus-visible,
+.settings-mood:focus-visible,
+.settings-costume:focus-visible {
+  outline-offset: 3px;
+}
+
+.settings-theme-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-theme-caption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.settings-theme-name {
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.settings-theme-tagline {
+  grid-column: 2 / -1;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+/* Bouton radio « en pixels » : un carré, plein quand il est coché. */
+.settings-check {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-inset);
+}
+
+.settings-theme[aria-checked='true'] .settings-check {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--bg-inset);
+}
+
+/* L'aperçu : Lutin en miniature. `data-theme` y redéfinit tous les jetons de couleur. Le halo
+   du thème Cathode, hérité de la page, est coupé pour ne pas baver sur les autres thèmes. */
+.settings-preview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 152px;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--fg);
+  text-shadow: none;
+}
+
+.settings-preview[data-theme='cathode'] {
+  text-shadow: 0 0 6px var(--glow);
+}
+
+/* Les lignes de balayage de Cathode, quand la page n'est pas déjà balayée tout entière. */
+:root:not([data-theme='cathode']) .settings-preview[data-theme='cathode']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, var(--scanline) 2px 3px);
+  mix-blend-mode: multiply;
+}
+
+.settings-preview-bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-panel);
+}
+
+.settings-preview-brand {
+  color: var(--fg);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+.settings-preview-dots {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.settings-preview-dots > i {
+  width: 4px;
+  height: 4px;
+  background: var(--line-strong);
+}
+
+.settings-preview-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.settings-preview-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  width: 20px;
+  padding-top: var(--space-2);
+  border-right: 1px solid var(--line);
+  background: var(--bg-panel);
+}
+
+.settings-preview-rail > i {
+  width: 8px;
+  height: 8px;
+  background: var(--line-strong);
+}
+
+.settings-preview-rail > i[data-on] {
+  background: var(--accent);
+}
+
+.settings-preview-chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.settings-preview-user {
+  align-self: flex-end;
+  max-width: 100%;
+  padding: 1px var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--fg);
+  font-size: var(--text-2xs);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-preview-agent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.settings-preview-rule {
+  flex: none;
+  height: 1px;
+  background: var(--line);
+}
+
+.settings-preview-code {
+  overflow: hidden;
+  color: var(--syn-var);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-ligatures: none;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.settings-preview-composer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: auto;
+}
+
+.settings-preview-input {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+}
+
+.settings-preview-caret {
+  width: 5px;
+  height: 10px;
+  background: var(--accent);
+}
+
+/* Le curseur ne clignote que dans l'aperçu « vivant » : six curseurs à la fois, c'est trop. */
+.settings-preview[data-live] .settings-preview-caret {
+  animation: caret-blink 1s steps(1, end) infinite;
+}
+
+.settings-preview-send {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 18px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  /* Sur l'aplat d'accent, le halo de Cathode rendrait le texte baveux. */
+  text-shadow: none;
+}
+
+/* Légende des couleurs : les filets entre les cases sont le fond de la grille, vu par les
+   interstices d'un pixel. */
+.settings-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+}
+
+.settings-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-panel);
+}
+
+.settings-legend-item > dt {
+  flex: none;
+  width: 96px;
+}
+
+.settings-legend-item > dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+/* ── Le lutin ─────────────────────────────────────────────────────────────────────────── */
+
+.settings-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+/* `background-color` et non `background` : la trame de points de .grid-dots doit rester. */
+.settings-stage-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  border-right: 1px solid var(--line);
+  background-color: var(--bg-inset);
+}
+
+/* La hauteur est fixée par la plus longue des fiches : la scène ne bouge pas d'une humeur à l'autre. */
+.settings-stage-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 292px;
+  padding: var(--space-5) var(--space-6);
+}
+
+.settings-stage-title {
+  color: var(--fg);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.settings-stage-scanner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 24px;
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+}
+
+.settings-stage-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.settings-stage-facts dd {
+  max-width: 56ch;
+  margin: 2px 0 0;
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.settings-stage-count {
+  margin-top: auto;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.settings-moods {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.settings-mood,
+.settings-costume {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  transition:
+    border-color var(--dur-fast),
+    background var(--dur-fast);
+}
+
+.settings-mood {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1) var(--space-2);
+}
+
+.settings-mood:hover,
+.settings-costume:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-raised);
+}
+
+.settings-mood[aria-checked='true'],
+.settings-costume[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.settings-mood-name,
+.settings-costume-name {
+  max-width: 100%;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+.settings-mood[aria-checked='true'] .settings-mood-name,
+.settings-costume[aria-checked='true'] .settings-costume-name {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.settings-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+}
+
+/* Le chiffre d'abord, son étiquette dessous ; dans le code, l'étiquette (dt) reste devant. */
+.settings-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--bg-panel);
+}
+
+.settings-stat > dd {
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-2xl);
+  line-height: 1;
+}
+
+.settings-wardrobe {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.settings-costume {
+  align-items: stretch;
+}
+
+/* Le lutin porte ici les couleurs d'un autre thème, sur le fond de ce thème. */
+.settings-costume-figure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4) var(--space-2);
+  background: var(--bg-app);
+}
+
+.settings-costume-name {
+  padding: var(--space-2) var(--space-1);
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+/* ── Serveur OpenCode ─────────────────────────────────────────────────────────────────── */
+
+.settings-status,
+.settings-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.settings-status-text,
+.settings-action-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-status-title {
+  color: var(--fg);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.settings-action-title {
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.settings-status-detail,
+.settings-action-detail {
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.settings-action-detail[data-tone='warn'] {
+  color: var(--warn);
+}
+
+.settings-action > .ui-btn {
+  flex: none;
+}
+
+/* ── Modèles et fournisseurs ──────────────────────────────────────────────────────────── */
+
+.settings-filter {
+  width: 184px;
+}
+
+.settings-filter-wide {
+  width: 100%;
+  max-width: 360px;
+}
+
+.settings-providers {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-provider + .settings-provider {
+  border-top: 1px solid var(--line);
+}
+
+.settings-provider-head {
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.settings-provider-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-4) 0 var(--space-3);
+  text-align: left;
+  transition: background var(--dur-fast);
+}
+
+/* Sans chevron, le nom reste aligné sur celui des fournisseurs qui se déplient. */
+.settings-provider-row[data-static] {
+  padding-left: calc(var(--space-3) + 16px + var(--space-2));
+}
+
+button.settings-provider-row:hover {
+  background: var(--bg-hover);
+}
+
+button.settings-provider-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.settings-provider-row > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
+  color: var(--fg-mute);
+}
+
+.settings-provider-name {
+  flex: 0 1 auto;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.settings-provider-id {
+  flex: 0 2 auto;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-ligatures: none;
+}
+
+.settings-provider-count {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.settings-models {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  border-collapse: collapse;
+  background: var(--bg-inset);
+  table-layout: fixed;
+}
+
+.settings-models th,
+.settings-models td {
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Première colonne dans l'axe du nom du fournisseur, après le chevron. */
+.settings-models th:first-child {
+  padding-left: calc(var(--space-3) + 16px + var(--space-2));
+}
+
+.settings-models thead th {
+  height: var(--h-control);
+}
+
+.settings-models tbody th,
+.settings-models tbody td {
+  height: var(--h-control-lg);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.settings-models .settings-models-id {
+  width: 36%;
+}
+
+.settings-models .settings-models-context {
+  width: 104px;
+  padding-right: var(--space-4);
+  text-align: right;
+}
+
+.settings-models td.settings-models-id > code {
+  display: block;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+}
+
+.settings-models td.settings-models-context {
+  color: var(--fg-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.settings-model-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  color: var(--fg);
+}
+
+/* ── Agents, commandes, compétences ; serveurs MCP ────────────────────────────────────── */
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.settings-item + .settings-item {
+  border-top: 1px solid var(--line);
+}
+
+.settings-item-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 20px;
+}
+
+.settings-item-name {
+  flex: 0 1 auto;
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.settings-item-name[data-code] {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+}
+
+.settings-item-name[data-code] > span {
+  color: var(--fg-mute);
+}
+
+.settings-item-meta {
+  flex: 0 2 auto;
+  margin-left: auto;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-ligatures: none;
+}
+
+.settings-item-aside {
+  flex: 0 2 auto;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+.settings-item-badge {
+  margin-left: auto;
+}
+
+.settings-item-path {
+  display: block;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-ligatures: none;
+}
+
+.settings-item-note {
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+/* Pastille de l'agent : sa couleur vient de la configuration, d'où le style en ligne. */
+.settings-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--fg-faint);
+}
+
+.settings-clamp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.settings-clamp-text {
+  max-width: 76ch;
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+  overflow-wrap: anywhere;
+}
+
+.settings-clamp-text[data-clamped] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.settings-clamp-text[data-clamped='4'] {
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+/* Déplié, le texte retrouve ses sauts de ligne d'origine. */
+.settings-clamp-text:not([data-clamped]) {
+  white-space: pre-line;
+}
+
+.settings-clamp-toggle {
+  min-height: 24px;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color var(--dur-fast);
+}
+
+.settings-clamp-toggle:hover {
+  color: var(--fg);
+}
+
+.settings-nomatch {
+  padding: var(--space-3) var(--space-4);
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.settings-mcp-error {
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--err);
+  background: var(--err-soft);
+}
+
+.settings-mcp-error[data-tone='warn'] {
+  border-left-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+/* Le message du serveur est cité tel quel : chasse fixe, sauts de ligne conservés. */
+.settings-mcp-error .settings-clamp-text {
+  max-width: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+}
+
+/* ── Raccourcis clavier ───────────────────────────────────────────────────────────────── */
+
+.settings-keys {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.settings-keys th,
+.settings-keys td {
+  padding: 0 var(--space-4);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.settings-keys thead th {
+  height: var(--h-control);
+}
+
+.settings-keys thead th:last-child,
+.settings-keys td {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.settings-keys-group > th {
+  height: var(--h-control);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-inset);
+  color: var(--fg-soft);
+}
+
+.settings-keys tbody tr:not(.settings-keys-group) > * {
+  height: var(--h-control-lg);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.settings-keys tbody tr:not(.settings-keys-group) + tr:not(.settings-keys-group) > * {
+  border-top: 1px solid var(--line);
+}
+
+.settings-keys-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--fg);
+}
+
+.settings-keys-action > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
+  color: var(--fg-mute);
+}
+
+.settings-keys-note {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+/* ── À propos ─────────────────────────────────────────────────────────────────────────── */
+
+.settings-about {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+.settings-about-lutin {
+  flex: none;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  transition: background var(--dur-fast);
+}
+
+.settings-about-lutin:hover {
+  background: var(--bg-hover);
+}
+
+.settings-about-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.settings-about-name {
+  color: var(--fg);
+  font-size: var(--text-3xl);
+  line-height: 1;
+}
+
+.settings-about-tagline {
+  color: var(--fg-soft);
+  font-size: var(--text-md);
+}
+
+.settings-about-version {
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.settings-colophon {
+  max-width: 66ch;
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+  line-height: var(--leading-loose);
+}
+
+/* ── Colonnes étroites ────────────────────────────────────────────────────────────────── */
+
+@container settings-main (max-width: 760px) {
+  .settings-moods {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container settings-main (max-width: 600px) {
+  .settings-page {
+    gap: var(--space-6);
+    padding: var(--space-6) var(--space-4) var(--space-10);
+  }
+
+  .settings-fact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .settings-legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-stage-scene {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings-stage-notes {
+    min-height: 0;
+  }
+
+  .settings-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-wardrobe {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .settings-action {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .settings-filter {
+    width: 136px;
+  }
+
+  /* L'identifiant reste lisible dans l'infobulle du nom : la colonne cède sa place. */
+  .settings-models .settings-models-id {
+    display: none;
+  }
+}
+
+/* ── Gestion : actions sur une ligne, formulaires des dialogues ───────────────────────── */
+
+/* Les boutons d'une ligne restent groupés à droite, après le badge d'état. */
+.settings-item-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+/* Après un badge (déjà poussé à droite), les actions le suivent de près. */
+.settings-item-badge + .settings-item-actions {
+  margin-left: var(--space-1);
+}
+
+/* Valeur technique d'une ligne (motif d'autorisation, adresse) : citée telle quelle. */
+.settings-item-code {
+  color: var(--fg-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-field-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 0;
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.settings-field-optional {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.settings-field-help {
+  margin-top: -2px;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  line-height: var(--leading);
+  overflow-wrap: anywhere;
+}
+
+.settings-field-help code {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.settings-field-error {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--err);
+  font-size: var(--text-xs);
+  line-height: var(--leading);
+}
+
+/* Le carré d'un pixel de grille, comme les puces des formulaires de l'agent. */
+.settings-field-error::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  transform: translateY(-1px);
+  background: currentColor;
+}
+
+.settings-input-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+}
+
+/* Une liste à saisir ligne à ligne : trois lignes visibles, extensible à la main. */
+.settings-textarea {
+  height: auto;
+  min-height: calc(var(--space-6) * 3);
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+  line-height: var(--leading);
+  white-space: pre;
+  resize: vertical;
+}
+
+/* ── Connexion d'une intégration ──────────────────────────────────────────────────────── */
+
+.settings-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-picker-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 288px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+}
+
+.settings-picker-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--h-control-lg);
+  padding: var(--space-1) var(--space-3);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.settings-picker-list > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-picker-option {
+  width: 100%;
+}
+
+.settings-picker-list li + li > .settings-picker-option {
+  border-top: 1px solid var(--line);
+}
+
+.settings-picker-option:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.settings-picker-option:focus-visible {
+  outline-offset: -2px;
+}
+
+.settings-picker-option > code {
+  margin-left: auto;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.settings-picker-more {
+  padding: var(--space-2) var(--space-3);
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+/* Méthodes de connexion : des boutons radio en cartes, l'explication sous le libellé. */
+.settings-methods {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-method {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+  cursor: pointer;
+}
+
+.settings-method:hover {
+  border-color: var(--line-strong);
+}
+
+.settings-method:has(input:checked) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.settings-method > input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.settings-method-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-method-label {
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.settings-method-hint {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  line-height: var(--leading);
+  overflow-wrap: anywhere;
+}
+
+/* Étape en cours (connexion au navigateur, commande lancée) : le scanner et ce qu'on attend. */
+.settings-attempt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-attempt-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+}
+
+.settings-attempt-url {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+}
+
+.settings-attempt-url > code {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--fg-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+}
+
+.settings-attempt-instructions {
+  color: var(--fg-soft);
+  line-height: var(--leading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ── Configuration d'OpenCode ─────────────────────────────────────────────────────────── */
+
+.settings-rules {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.settings-rules th,
+.settings-rules td {
+  padding: var(--space-2) var(--space-4);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.settings-rules thead th {
+  border-bottom: 1px solid var(--line);
+  color: var(--fg-mute);
+}
+
+.settings-rules tbody tr + tr > * {
+  border-top: 1px solid var(--line);
+}
+
+.settings-rules code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.settings-shell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.settings-shell-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Un champ et son bouton sur une même ligne. */
+.settings-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.settings-inline > .ui-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* « Autre service » revient en arrière : il se tient à gauche, loin des actions qui avancent. */
+.settings-dialog-back {
+  margin-right: auto;
+}
+
+.settings-shell-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+  color: var(--fg-mute);
+}

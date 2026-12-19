@@ -1,0 +1,929 @@
+/* Onglet Fichiers de l'atelier : arbre, recherche, aperçu. Classes préfixées `files-`.
+   Lignes de 24 px (20 px pour le code), filets d'1 px, aucune couleur hors des jetons. */
+
+.files {
+  /* Couleur de la marque git de l'élément courant ; posée par [data-git] plus bas. */
+  --files-git: var(--fg-mute);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-panel);
+}
+
+.files-body {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.files[data-mode='stacked'] .files-body {
+  flex-direction: column;
+}
+
+/* ── Message (fichier ou lien hors du projet) ─────────────────────────────────────────── */
+
+.files-notice {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--warn-soft);
+}
+
+.files-notice-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+  color: var(--warn);
+}
+
+.files-notice-text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.files-notice-title {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.files-notice-detail {
+  color: var(--fg-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  user-select: text;
+}
+
+/* ── Arbre ────────────────────────────────────────────────────────────────────────────── */
+
+.files-tree-pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.files-toolbar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  height: var(--h-panel-header);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.files-toolbar .ui-search {
+  margin-right: var(--space-1);
+}
+
+.files-refresh[data-busy] svg {
+  animation: files-spin 0.8s steps(8, end) infinite;
+}
+
+@keyframes files-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.files-git-warning {
+  color: var(--warn);
+}
+
+.files-tree-wrap {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.files-tree {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: var(--space-1) 0;
+}
+
+.files-row,
+.files-note {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.files-row {
+  cursor: pointer;
+}
+
+.files-row:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.files-row[aria-selected='true'] {
+  background: var(--bg-active);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--fg);
+}
+
+.files-row:focus-visible,
+.files-note:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Guides d'indentation : un filet tous les 12 px, sous le chevron du dossier parent. */
+.files-row-indent {
+  flex: none;
+  align-self: stretch;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-position: 7px 0;
+  background-size: 12px 100%;
+}
+
+.files-row:hover .files-row-indent,
+.files-row[aria-selected='true'] .files-row-indent {
+  background-image: linear-gradient(to right, var(--line-strong) 1px, transparent 1px);
+}
+
+.files-row-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--fg-faint);
+}
+
+.files-row-chevron svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+  transition: transform var(--dur-fast) steps(2, end);
+}
+
+.files-row:hover .files-row-chevron {
+  color: var(--fg-mute);
+}
+
+.files-row[aria-expanded='true'] .files-row-chevron svg {
+  transform: rotate(90deg);
+}
+
+.files-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+  color: var(--fg-mute);
+}
+
+.files-icon[data-type='directory'] {
+  color: var(--fg-soft);
+}
+
+.files-row .files-icon {
+  margin: 0 6px 0 2px;
+}
+
+.files-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Marques git : la couleur porte le sens (ajouté, modifié, supprimé), la lettre le confirme. */
+.files [data-git='added'] {
+  --files-git: var(--ok);
+}
+
+.files [data-git='modified'] {
+  --files-git: var(--warn);
+}
+
+.files [data-git='deleted'] {
+  --files-git: var(--err);
+}
+
+.files-row[data-type='file'][data-git] .files-row-name {
+  color: var(--files-git);
+}
+
+.files-git-letter {
+  flex: none;
+  width: 16px;
+  color: var(--files-git);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Un dossier qui contient des changements : un simple pixel, dans l'alignement des lettres. */
+.files-git-dot {
+  flex: none;
+  width: var(--px);
+  height: var(--px);
+  margin: 0 6px;
+  background: var(--files-git);
+}
+
+.files-row[data-ghost] .files-row-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.files-row[data-ghost] .files-icon {
+  color: var(--fg-faint);
+}
+
+.files-note {
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
+}
+
+/* Le texte d'une note s'aligne sur les icônes des lignes voisines. */
+.files-note-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: 18px;
+}
+
+.files-note-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.files-note .ui-loader {
+  margin: 0 6px;
+}
+
+.files-note[data-note='error'] {
+  color: var(--err);
+  cursor: pointer;
+}
+
+.files-note[data-note='error']:hover {
+  background: var(--bg-hover);
+}
+
+.files-note-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+}
+
+.files-note-action {
+  flex: none;
+  color: var(--fg-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* ── Recherche ────────────────────────────────────────────────────────────────────────── */
+
+.files-search {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.files-search-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  height: 24px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.files-search-count {
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.files-results {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: var(--space-1) 0;
+}
+
+.files-result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.files-result:hover {
+  background: var(--bg-hover);
+}
+
+.files-result[aria-selected='true'] {
+  background: var(--bg-active);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Le nom d'abord, lisible en entier tant que possible ; le dossier prend ce qui reste. */
+.files-result-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 72%;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+}
+
+.files-result[data-git] .files-result-name {
+  color: var(--files-git);
+}
+
+.files-result-dir {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+}
+
+.files-match {
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ── Séparation réglable (arbre au-dessus de l'aperçu) ────────────────────────────────── */
+
+.files-split {
+  position: relative;
+  z-index: var(--z-raised);
+  flex: none;
+  height: 7px;
+  margin: -3px 0;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.files-split::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: transparent;
+  transition: background var(--dur-fast);
+}
+
+.files-split:hover::after,
+.files-split:active::after,
+.files-split:focus-visible::after {
+  top: 2px;
+  height: 3px;
+  background: var(--accent);
+}
+
+.files-split:focus-visible {
+  outline: none;
+}
+
+body[data-files-resizing] {
+  cursor: row-resize;
+}
+
+body[data-files-resizing] * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+/* ── Aperçu ───────────────────────────────────────────────────────────────────────────── */
+
+.files-preview {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.files[data-mode='stacked'] .files-preview {
+  border-top: 1px solid var(--line);
+}
+
+.files[data-mode='side'] .files-preview {
+  border-left: 1px solid var(--line);
+}
+
+/* Arbre replié : l'aperçu occupe tout l'onglet, sans filet de séparation. */
+.files .files-tree-pane[hidden] ~ .files-preview {
+  border: 0;
+}
+
+.files-tabbar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-1);
+  height: var(--h-panel-header);
+  padding-left: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.files-tabs {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.files-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.files-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  /* Un onglet ne se tasse pas jusqu'à n'afficher que deux lettres : la bande défile plutôt. */
+  flex: none;
+  gap: 6px;
+  max-width: 200px;
+  padding: 0 2px 0 var(--space-2);
+  border-left: 1px solid var(--line);
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  transition: color var(--dur-fast);
+}
+
+.files-tab:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.files-tab[aria-selected='true'] {
+  color: var(--fg);
+}
+
+.files-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.files-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.files-tab .files-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.files-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.files-tab[data-git] .files-tab-name {
+  color: var(--files-git);
+}
+
+.files-tab-hint {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  text-overflow: ellipsis;
+}
+
+.files-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  border-radius: var(--radius);
+  color: var(--fg-mute);
+  opacity: 0;
+}
+
+.files-tab:hover .files-tab-close,
+.files-tab:focus-visible .files-tab-close,
+.files-tab[aria-selected='true'] .files-tab-close {
+  opacity: 1;
+}
+
+.files-tab-close:hover {
+  background: var(--bg-active);
+  color: var(--fg);
+}
+
+.files-tab-close svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+.files-pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.files-pathbar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  height: var(--h-control);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.files-pathbar .ui-segmented {
+  margin-right: var(--space-1);
+}
+
+.files-crumbs {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* Aligné à droite : si tout ne tient pas, c'est le début du chemin qui disparaît, pas le nom. */
+.files-crumbs ol {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.files-crumb {
+  display: flex;
+  align-items: center;
+  flex: 0 1000 auto;
+  min-width: 0;
+  /* Un dossier réduit à rien doit disparaître : sans rognage, son texte déborde par-dessus le nom du fichier. */
+  overflow: hidden;
+}
+
+.files-crumb[data-current] {
+  flex-shrink: 1;
+}
+
+.files-crumb-sep {
+  flex: none;
+  padding: 0 3px;
+  color: var(--fg-faint);
+}
+
+.files-crumb-link,
+.files-crumb-name {
+  min-width: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-crumb-link {
+  height: 24px;
+  color: var(--fg-mute);
+}
+
+/* Le rognage du fil d'Ariane couperait un contour tracé à l'extérieur. */
+.files-crumb-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.files-crumb-link:hover {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.files-crumb-name {
+  color: var(--fg);
+  font-weight: 500;
+  user-select: text;
+}
+
+.files-pane-body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.files-status {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 24px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+}
+
+.files-status-facts {
+  flex: 0 1 auto;
+}
+
+.files-status-git {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+}
+
+.files-status-add {
+  color: var(--diff-add-fg);
+}
+
+.files-status-del {
+  color: var(--diff-del-fg);
+}
+
+/* ── Code ─────────────────────────────────────────────────────────────────────────────── */
+
+.files-code {
+  flex: 1 1 0;
+  min-height: 0;
+  background: var(--bg-inset);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-ligatures: none;
+  /* Hauteur de ligne fixe : `LINE_HEIGHT` dans code-lines.ts doit valoir la même chose. */
+  line-height: 20px;
+  tab-size: 2;
+}
+
+.files-code:focus-visible,
+.files-doc:focus-visible,
+.files-image:focus-visible {
+  outline-offset: -2px;
+}
+
+.files-code-sheet {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+/* La marge des numéros reste en vue pendant le défilement horizontal. */
+.files-code-gutter {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  padding: var(--space-2) 0;
+  border-right: 1px solid var(--line);
+  background: var(--bg-inset);
+  color: var(--fg-faint);
+  text-align: right;
+}
+
+.files-code .files-code-gutter,
+.files-code .files-code-gutter *,
+.files-code .files-code-end {
+  cursor: default;
+  user-select: none;
+}
+
+.files-code-numbers {
+  position: relative;
+  width: calc(var(--files-gutter-digits) * 1ch);
+  margin: 0 var(--space-2) 0 var(--space-3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.files-code-text {
+  position: relative;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.files-code-lines {
+  position: relative;
+  z-index: 1;
+  box-sizing: content-box;
+  min-width: calc(var(--files-columns) * 1ch);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+}
+
+/* Un bloc de lignes hors de l'écran n'est pas mis en page ; sa hauteur est posée en ligne. */
+.files-code-chunk {
+  width: max-content;
+  min-width: 100%;
+  font: inherit;
+  white-space: pre;
+  content-visibility: auto;
+}
+
+.files-code-end {
+  padding: var(--space-1) var(--space-3) var(--space-4);
+  color: var(--fg-mute);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  line-height: var(--leading);
+}
+
+/* Ligne visée : une bande d'accent qui clignote deux fois, en escalier, puis s'efface. */
+.files-code-flash {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 20px;
+  background: var(--accent-soft);
+  pointer-events: none;
+  animation: files-flash 2.4s steps(1, end) both;
+}
+
+.files-code-gutter .files-code-flash {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+@keyframes files-flash {
+  0%,
+  16%,
+  32%,
+  100% {
+    opacity: 1;
+  }
+
+  8%,
+  24% {
+    opacity: 0.3;
+  }
+}
+
+/* Sans mouvement, la bande reste simplement affichée le temps prévu. */
+@media (prefers-reduced-motion: reduce) {
+  .files-code-flash {
+    animation: none;
+  }
+}
+
+/* ── Document, image, fiche ───────────────────────────────────────────────────────────── */
+
+.files-doc {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.files-doc-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) var(--space-8);
+}
+
+.files-image {
+  display: grid;
+  flex: 1 1 0;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4);
+  background-color: var(--bg-inset);
+}
+
+.files-image-content {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* Une image vectorielle n'a pas toujours de taille propre : on lui en donne une confortable. */
+.files-image-content[data-vector] {
+  width: clamp(96px, 60%, 480px);
+  height: auto;
+}
+
+/* Petite image agrandie d'un facteur entier : chaque pixel reste un carré net. */
+.files-image-content[data-pixelated] {
+  max-width: none;
+  max-height: none;
+  image-rendering: pixelated;
+}
+
+.files-info-wrap {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: var(--space-6) var(--space-4);
+}
+
+.files-info {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.files-info-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.files-info-name {
+  font-size: var(--text-md);
+  font-weight: 600;
+  user-select: text;
+}
+
+.files-info-reason {
+  padding: var(--space-3) var(--space-4) 0;
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+}
+
+.files-info-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.files-info-list > div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.files-info-list dd {
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.files-info-list .files-info-path {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}

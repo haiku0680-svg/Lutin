@@ -1,0 +1,559 @@
+/*
+ * Jetons de design de Lutin.
+ *
+ * Direction artistique : « la grille de pixels ». Les blocs du spinner du CLI s'assemblent en
+ * une petite créature (le lutin) ; toute l'interface reprend ce vocabulaire :
+ *   - une unité de base de 4 px (--px) ; espacements et tailles en sont des multiples ;
+ *   - des angles presque vifs (--radius: 2px), des filets nets d'1 px, jamais d'ombre floue
+ *     sauf sous les surfaces flottantes (popover, palette, dialogue) ;
+ *   - trois voix typographiques : Pixelify Sans pour la marque et les grands chiffres,
+ *     Bricolage Grotesque pour l'interface et les titres, JetBrains Mono pour le code et
+ *     les étiquettes (petites capitales espacées, classe .label) ;
+ *   - une seule couleur d'accent par thème, utilisée avec parcimonie ; les couleurs
+ *     sémantiques (ok, warn, err, info, think) ne servent qu'à porter du sens ;
+ *   - un mouvement « en escalier » (steps()) pour tout ce qui évoque le pixel, et des
+ *     transitions très courtes ailleurs.
+ *
+ * Règle d'or pour le code : aucune couleur en dur dans les composants. Tout passe par ces
+ * variables, sinon les six thèmes se désynchronisent.
+ */
+
+:root {
+  /* Grille et formes */
+  --px: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  /* Typographie */
+  --font-ui: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
+  --font-pixel: 'Pixelify Sans Variable', 'JetBrains Mono Variable', monospace;
+
+  --text-2xs: 10.5px;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --text-3xl: 40px;
+
+  --leading-tight: 1.2;
+  --leading: 1.5;
+  --leading-loose: 1.65;
+
+  /* Espacements (multiples de --px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Gabarits de la coque */
+  --h-titlebar: 46px;
+  --h-statusbar: 26px;
+  --h-panel-header: 36px;
+  --w-rail: 176px;
+  --h-control: 28px;
+  --h-control-sm: 24px;
+  --h-control-lg: 34px;
+
+  /* Mouvement */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 90ms;
+  --dur: 160ms;
+  --dur-slow: 280ms;
+
+  /* Plans */
+  --z-raised: 10;
+  --z-pop: 50;
+  --z-modal: 100;
+  --z-toast: 200;
+}
+
+:root[data-soft-ui='true'] {
+  --radius: 12px;
+  --radius-lg: 20px;
+}
+
+/* ── Phosphore (par défaut) : encre presque noire, accent citron vert ─────────────────── */
+:root,
+[data-theme='phosphore'] {
+  color-scheme: dark;
+
+  --bg-app: #0b0b0f;
+  --bg-panel: #101016;
+  --bg-raised: #17171f;
+  --bg-hover: #1d1d27;
+  --bg-active: #252532;
+  --bg-inset: #08080b;
+
+  --line: #23232e;
+  --line-strong: #363646;
+
+  --fg: #edece6;
+  --fg-soft: #b6b5bd;
+  --fg-mute: #82818f;
+  --fg-faint: #585764;
+
+  --accent: #c5f53d;
+  --accent-hover: #d7ff62;
+  --accent-fg: #10140a;
+  --accent-soft: rgba(197, 245, 61, 0.11);
+  --accent-line: rgba(197, 245, 61, 0.38);
+
+  --ok: #5fe08a;
+  --ok-soft: rgba(95, 224, 138, 0.12);
+  --warn: #ffc24a;
+  --warn-soft: rgba(255, 194, 74, 0.12);
+  --err: #ff6a5a;
+  --err-soft: rgba(255, 106, 90, 0.13);
+  --info: #62d4ff;
+  --info-soft: rgba(98, 212, 255, 0.12);
+  --think: #a593ff;
+  --think-soft: rgba(165, 147, 255, 0.12);
+
+  --diff-add-bg: rgba(95, 224, 138, 0.12);
+  --diff-add-fg: #8ff0ac;
+  --diff-del-bg: rgba(255, 106, 90, 0.13);
+  --diff-del-fg: #ff9a8e;
+  --diff-hunk-bg: rgba(165, 147, 255, 0.1);
+
+  --syn-comment: #6d6c7b;
+  --syn-keyword: #a593ff;
+  --syn-string: #c5f53d;
+  --syn-number: #ffc24a;
+  --syn-func: #62d4ff;
+  --syn-type: #7ee6c8;
+  --syn-var: #edece6;
+  --syn-punct: #9c9ba8;
+
+  --grid-dot: rgba(237, 236, 230, 0.07);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 16px 40px rgba(0, 0, 0, 0.55);
+  --scrim: rgba(5, 5, 8, 0.66);
+  --selection: rgba(197, 245, 61, 0.26);
+
+  --lutin-body: #c5f53d;
+  --lutin-hat: #a593ff;
+  --lutin-shine: #cfc4ff;
+  --lutin-eye: #0b0b0f;
+
+  --term-black: #17171f;
+  --term-red: #ff6a5a;
+  --term-green: #5fe08a;
+  --term-yellow: #ffc24a;
+  --term-blue: #7aa2ff;
+  --term-magenta: #a593ff;
+  --term-cyan: #62d4ff;
+  --term-white: #d6d5cf;
+  --term-bright-black: #585764;
+  --term-bright-red: #ff9a8e;
+  --term-bright-green: #8ff0ac;
+  --term-bright-yellow: #ffd98a;
+  --term-bright-blue: #a9c1ff;
+  --term-bright-magenta: #c6baff;
+  --term-bright-cyan: #9be5ff;
+  --term-bright-white: #ffffff;
+}
+
+/* ── Papier : crème et vermillon, comme une impression riso ───────────────────────────── */
+[data-theme='papier'] {
+  color-scheme: light;
+
+  --bg-app: #e8e2d5;
+  --bg-panel: #f0ebe0;
+  --bg-raised: #faf7f0;
+  --bg-hover: #e4ddce;
+  --bg-active: #d9d1bf;
+  --bg-inset: #ebe5d9;
+
+  --line: #d3cbb9;
+  --line-strong: #b5ac97;
+
+  --fg: #1d1b18;
+  --fg-soft: #4a463e;
+  --fg-mute: #766f61;
+  --fg-faint: #a39b89;
+
+  --accent: #e0401f;
+  --accent-hover: #c93313;
+  --accent-fg: #fff7ef;
+  --accent-soft: rgba(224, 64, 31, 0.1);
+  --accent-line: rgba(224, 64, 31, 0.42);
+
+  --ok: #1c8548;
+  --ok-soft: rgba(28, 133, 72, 0.12);
+  --warn: #a96a00;
+  --warn-soft: rgba(169, 106, 0, 0.13);
+  --err: #c4281a;
+  --err-soft: rgba(196, 40, 26, 0.11);
+  --info: #2648cf;
+  --info-soft: rgba(38, 72, 207, 0.1);
+  --think: #6a3bcc;
+  --think-soft: rgba(106, 59, 204, 0.1);
+
+  --diff-add-bg: rgba(28, 133, 72, 0.14);
+  --diff-add-fg: #14602f;
+  --diff-del-bg: rgba(196, 40, 26, 0.12);
+  --diff-del-fg: #a01f13;
+  --diff-hunk-bg: rgba(38, 72, 207, 0.08);
+
+  --syn-comment: #928a78;
+  --syn-keyword: #2648cf;
+  --syn-string: #1c8548;
+  --syn-number: #a96a00;
+  --syn-func: #c93313;
+  --syn-type: #6a3bcc;
+  --syn-var: #1d1b18;
+  --syn-punct: #6a6456;
+
+  --grid-dot: rgba(29, 27, 24, 0.1);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 14px 34px rgba(60, 48, 24, 0.22);
+  --scrim: rgba(40, 34, 22, 0.42);
+  --selection: rgba(224, 64, 31, 0.2);
+
+  --lutin-body: #e0401f;
+  --lutin-hat: #2648cf;
+  --lutin-shine: #8ea3f2;
+  --lutin-eye: #1d1b18;
+
+  --term-black: #1d1b18;
+  --term-red: #c4281a;
+  --term-green: #1c8548;
+  --term-yellow: #a96a00;
+  --term-blue: #2648cf;
+  --term-magenta: #6a3bcc;
+  --term-cyan: #0f7f8c;
+  --term-white: #766f61;
+  --term-bright-black: #4a463e;
+  --term-bright-red: #e0401f;
+  --term-bright-green: #259d57;
+  --term-bright-yellow: #c98500;
+  --term-bright-blue: #3d62ee;
+  --term-bright-magenta: #8554e6;
+  --term-bright-cyan: #1699a8;
+  --term-bright-white: #1d1b18;
+}
+
+/* ── Braise : charbon chaud et orange vif ─────────────────────────────────────────────── */
+[data-theme='braise'] {
+  color-scheme: dark;
+
+  --bg-app: #100c0a;
+  --bg-panel: #16110e;
+  --bg-raised: #1f1713;
+  --bg-hover: #281e19;
+  --bg-active: #33261f;
+  --bg-inset: #0b0807;
+
+  --line: #2d221c;
+  --line-strong: #46352b;
+
+  --fg: #f3e9de;
+  --fg-soft: #c4b4a5;
+  --fg-mute: #8f7e70;
+  --fg-faint: #62544a;
+
+  --accent: #ff7a3c;
+  --accent-hover: #ff945f;
+  --accent-fg: #1a0c04;
+  --accent-soft: rgba(255, 122, 60, 0.12);
+  --accent-line: rgba(255, 122, 60, 0.4);
+
+  --ok: #8fd66b;
+  --ok-soft: rgba(143, 214, 107, 0.12);
+  --warn: #ffcc55;
+  --warn-soft: rgba(255, 204, 85, 0.12);
+  --err: #ff5e6c;
+  --err-soft: rgba(255, 94, 108, 0.13);
+  --info: #6fc7e8;
+  --info-soft: rgba(111, 199, 232, 0.12);
+  --think: #d6a0ff;
+  --think-soft: rgba(214, 160, 255, 0.12);
+
+  --diff-add-bg: rgba(143, 214, 107, 0.12);
+  --diff-add-fg: #b2e896;
+  --diff-del-bg: rgba(255, 94, 108, 0.13);
+  --diff-del-fg: #ff97a0;
+  --diff-hunk-bg: rgba(255, 204, 85, 0.08);
+
+  --syn-comment: #7b6b5f;
+  --syn-keyword: #ff7a3c;
+  --syn-string: #f2c66d;
+  --syn-number: #ff97a0;
+  --syn-func: #6fc7e8;
+  --syn-type: #d6a0ff;
+  --syn-var: #f3e9de;
+  --syn-punct: #a3927f;
+
+  --grid-dot: rgba(243, 233, 222, 0.07);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 16px 40px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(8, 5, 3, 0.68);
+  --selection: rgba(255, 122, 60, 0.28);
+
+  --lutin-body: #ff7a3c;
+  --lutin-hat: #ffcc55;
+  --lutin-shine: #fff0c2;
+  --lutin-eye: #100c0a;
+
+  --term-black: #1f1713;
+  --term-red: #ff5e6c;
+  --term-green: #8fd66b;
+  --term-yellow: #ffcc55;
+  --term-blue: #6fa8e8;
+  --term-magenta: #d6a0ff;
+  --term-cyan: #6fc7e8;
+  --term-white: #d9cbbd;
+  --term-bright-black: #62544a;
+  --term-bright-red: #ff97a0;
+  --term-bright-green: #b2e896;
+  --term-bright-yellow: #ffe19a;
+  --term-bright-blue: #a3c8f5;
+  --term-bright-magenta: #e6c3ff;
+  --term-bright-cyan: #a5def2;
+  --term-bright-white: #fffaf4;
+}
+
+/* ── Abysse : bleu nuit et cyan électrique ────────────────────────────────────────────── */
+[data-theme='abysse'] {
+  color-scheme: dark;
+
+  --bg-app: #070c14;
+  --bg-panel: #0b121d;
+  --bg-raised: #111a28;
+  --bg-hover: #172334;
+  --bg-active: #1e2d43;
+  --bg-inset: #050910;
+
+  --line: #1a2636;
+  --line-strong: #2b3c54;
+
+  --fg: #e1ebf7;
+  --fg-soft: #a7b8cd;
+  --fg-mute: #70839c;
+  --fg-faint: #48586d;
+
+  --accent: #3fd9ff;
+  --accent-hover: #7ae6ff;
+  --accent-fg: #03131a;
+  --accent-soft: rgba(63, 217, 255, 0.11);
+  --accent-line: rgba(63, 217, 255, 0.4);
+
+  --ok: #4ee6a8;
+  --ok-soft: rgba(78, 230, 168, 0.12);
+  --warn: #ffd166;
+  --warn-soft: rgba(255, 209, 102, 0.12);
+  --err: #ff6b81;
+  --err-soft: rgba(255, 107, 129, 0.13);
+  --info: #7aa8ff;
+  --info-soft: rgba(122, 168, 255, 0.12);
+  --think: #b69cff;
+  --think-soft: rgba(182, 156, 255, 0.12);
+
+  --diff-add-bg: rgba(78, 230, 168, 0.12);
+  --diff-add-fg: #86f0c4;
+  --diff-del-bg: rgba(255, 107, 129, 0.13);
+  --diff-del-fg: #ff9dac;
+  --diff-hunk-bg: rgba(122, 168, 255, 0.1);
+
+  --syn-comment: #5d6f87;
+  --syn-keyword: #b69cff;
+  --syn-string: #4ee6a8;
+  --syn-number: #ffd166;
+  --syn-func: #3fd9ff;
+  --syn-type: #ff9dac;
+  --syn-var: #e1ebf7;
+  --syn-punct: #8b9db5;
+
+  --grid-dot: rgba(225, 235, 247, 0.07);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 16px 40px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(3, 6, 11, 0.7);
+  --selection: rgba(63, 217, 255, 0.26);
+
+  --lutin-body: #3fd9ff;
+  --lutin-hat: #ff6b81;
+  --lutin-shine: #ffc2cb;
+  --lutin-eye: #070c14;
+
+  --term-black: #111a28;
+  --term-red: #ff6b81;
+  --term-green: #4ee6a8;
+  --term-yellow: #ffd166;
+  --term-blue: #7aa8ff;
+  --term-magenta: #b69cff;
+  --term-cyan: #3fd9ff;
+  --term-white: #c9d6e6;
+  --term-bright-black: #48586d;
+  --term-bright-red: #ff9dac;
+  --term-bright-green: #86f0c4;
+  --term-bright-yellow: #ffe3a1;
+  --term-bright-blue: #a9c6ff;
+  --term-bright-magenta: #d1c1ff;
+  --term-bright-cyan: #8be8ff;
+  --term-bright-white: #ffffff;
+}
+
+/* ── Guimauve : pastel clair, rose bonbon et menthe ───────────────────────────────────── */
+[data-theme='guimauve'] {
+  color-scheme: light;
+
+  --bg-app: #efe4f0;
+  --bg-panel: #f6edf7;
+  --bg-raised: #fffafd;
+  --bg-hover: #eadbee;
+  --bg-active: #dfcbe6;
+  --bg-inset: #f2e7f3;
+
+  --line: #decbe2;
+  --line-strong: #c2aac9;
+
+  --fg: #2a1f33;
+  --fg-soft: #54465f;
+  --fg-mute: #84748d;
+  --fg-faint: #b2a3b9;
+
+  --accent: #d12f89;
+  --accent-hover: #b72274;
+  --accent-fg: #fff5fb;
+  --accent-soft: rgba(209, 47, 137, 0.1);
+  --accent-line: rgba(209, 47, 137, 0.4);
+
+  --ok: #17865d;
+  --ok-soft: rgba(23, 134, 93, 0.12);
+  --warn: #a86100;
+  --warn-soft: rgba(168, 97, 0, 0.12);
+  --err: #cb2743;
+  --err-soft: rgba(203, 39, 67, 0.11);
+  --info: #365bd6;
+  --info-soft: rgba(54, 91, 214, 0.1);
+  --think: #7438dc;
+  --think-soft: rgba(116, 56, 220, 0.1);
+
+  --diff-add-bg: rgba(23, 134, 93, 0.14);
+  --diff-add-fg: #0f6445;
+  --diff-del-bg: rgba(203, 39, 67, 0.12);
+  --diff-del-fg: #a51c34;
+  --diff-hunk-bg: rgba(116, 56, 220, 0.08);
+
+  --syn-comment: #a090a8;
+  --syn-keyword: #7438dc;
+  --syn-string: #17865d;
+  --syn-number: #a86100;
+  --syn-func: #d12f89;
+  --syn-type: #365bd6;
+  --syn-var: #2a1f33;
+  --syn-punct: #74647d;
+
+  --grid-dot: rgba(42, 31, 51, 0.1);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 14px 34px rgba(70, 40, 80, 0.2);
+  --scrim: rgba(44, 28, 52, 0.4);
+  --selection: rgba(209, 47, 137, 0.2);
+
+  --lutin-body: #d12f89;
+  --lutin-hat: #2fa894;
+  --lutin-shine: #a8e6da;
+  --lutin-eye: #2a1f33;
+
+  --term-black: #2a1f33;
+  --term-red: #cb2743;
+  --term-green: #17865d;
+  --term-yellow: #a86100;
+  --term-blue: #365bd6;
+  --term-magenta: #d12f89;
+  --term-cyan: #12808f;
+  --term-white: #84748d;
+  --term-bright-black: #54465f;
+  --term-bright-red: #e33f5c;
+  --term-bright-green: #1fa172;
+  --term-bright-yellow: #c47a00;
+  --term-bright-blue: #4f74ee;
+  --term-bright-magenta: #e64aa0;
+  --term-bright-cyan: #1a9aab;
+  --term-bright-white: #2a1f33;
+}
+
+/* ── Cathode : monochrome vert d'un vieux tube ────────────────────────────────────────── */
+[data-theme='cathode'] {
+  color-scheme: dark;
+
+  --bg-app: #030603;
+  --bg-panel: #050a05;
+  --bg-raised: #091209;
+  --bg-hover: #0d1b0d;
+  --bg-active: #132613;
+  --bg-inset: #020402;
+
+  --line: #143214;
+  --line-strong: #1f4d1f;
+
+  --fg: #8dffa0;
+  --fg-soft: #63da78;
+  --fg-mute: #419f52;
+  --fg-faint: #2c6d38;
+
+  --accent: #d6ff8c;
+  --accent-hover: #ebffbd;
+  --accent-fg: #041004;
+  --accent-soft: rgba(141, 255, 160, 0.1);
+  --accent-line: rgba(141, 255, 160, 0.42);
+
+  --ok: #8dffa0;
+  --ok-soft: rgba(141, 255, 160, 0.11);
+  --warn: #f1ff6b;
+  --warn-soft: rgba(241, 255, 107, 0.11);
+  --err: #ff7b5c;
+  --err-soft: rgba(255, 123, 92, 0.13);
+  --info: #7affd9;
+  --info-soft: rgba(122, 255, 217, 0.11);
+  --think: #b8ff9c;
+  --think-soft: rgba(184, 255, 156, 0.1);
+
+  --diff-add-bg: rgba(141, 255, 160, 0.13);
+  --diff-add-fg: #b6ffc2;
+  --diff-del-bg: rgba(255, 123, 92, 0.14);
+  --diff-del-fg: #ffa690;
+  --diff-hunk-bg: rgba(122, 255, 217, 0.08);
+
+  --syn-comment: #2f7a3d;
+  --syn-keyword: #d6ff8c;
+  --syn-string: #7affd9;
+  --syn-number: #f1ff6b;
+  --syn-func: #b6ffc2;
+  --syn-type: #63da78;
+  --syn-var: #8dffa0;
+  --syn-punct: #419f52;
+
+  --grid-dot: rgba(141, 255, 160, 0.1);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 0 28px rgba(141, 255, 160, 0.12);
+  --scrim: rgba(1, 3, 1, 0.74);
+  --selection: rgba(141, 255, 160, 0.26);
+  /* Propres à ce thème : les lignes de balayage et le halo du phosphore (voir base.css). */
+  --scanline: rgba(0, 0, 0, 0.22);
+  --glow: rgba(141, 255, 160, 0.28);
+
+  --lutin-body: #8dffa0;
+  --lutin-hat: #d6ff8c;
+  --lutin-shine: #f4ffe0;
+  --lutin-eye: #030603;
+
+  --term-black: #091209;
+  --term-red: #ff7b5c;
+  --term-green: #8dffa0;
+  --term-yellow: #f1ff6b;
+  --term-blue: #7affd9;
+  --term-magenta: #b8ff9c;
+  --term-cyan: #7affd9;
+  --term-white: #63da78;
+  --term-bright-black: #2c6d38;
+  --term-bright-red: #ffa690;
+  --term-bright-green: #b6ffc2;
+  --term-bright-yellow: #f8ffab;
+  --term-bright-blue: #b1ffea;
+  --term-bright-magenta: #d6ff8c;
+  --term-bright-cyan: #b1ffea;
+  --term-bright-white: #ebffbd;
+}

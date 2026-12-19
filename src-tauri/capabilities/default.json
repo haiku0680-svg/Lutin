@@ -1,0 +1,39 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Fenêtre principale : barre de titre maison, choix d'un dossier, ouverture de liens et pilotage du serveur OpenCode local, taille et vignette des pièces jointes, dictée locale (téléchargement du moteur whisper.cpp, transcription).",
+  "webviews": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-is-maximized",
+    "core:window:allow-internal-toggle-maximize",
+    "dialog:allow-open",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "http://*" }, { "url": "https://*" }, { "url": "mailto:*" }]
+    },
+    "opener:allow-reveal-item-in-dir",
+    "allow-browser-action",
+    "allow-browser-read-text",
+    "allow-conversations-import",
+    "allow-server-connect",
+    "allow-server-restart",
+    "allow-openhop-status",
+    "allow-openhop-set-enabled",
+    "allow-openhop-hop",
+    "allow-attachment-inspect",
+    "allow-attachment-preview",
+    "allow-analysis-diec",
+    "allow-media-models",
+    "allow-media-generate",
+    "allow-whisper-status",
+    "allow-whisper-download",
+    "allow-whisper-cancel-download",
+    "allow-whisper-remove",
+    "allow-whisper-transcribe"
+  ]
+}
