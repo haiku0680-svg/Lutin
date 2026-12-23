@@ -1,10 +1,16 @@
-# Lutin Studio 0.5.0 · Windows x64
+# Lutin Studio 0.5.1 · Windows x64
 
 The native client uses Rust, egui and a separate OpenCode process. The interface is in French. You can install Studio alongside Lutin Public. Both clients use your local OpenCode profile, so changes to provider connections, permissions or global settings may affect both.
 
-## Background updates in 0.5.0
+## OpenCode Go in 0.5.1
 
-**Upgrading from 0.4.0 or Lutin Public?** Install 0.5.0 once using the setup program. The installed Studio client checks the latest stable release on this GitHub repository about ten seconds after launch and every six hours while it runs. If a newer version is available, Studio downloads it in the background. A message in the status bar tells you when it is ready. Close Studio normally to apply it silently. The new version opens the next time you launch Studio.
+Open the **Modèles** tab. Studio waits for OpenCode to load the workspace catalog and counts active Go chat models. Use **Actualiser les modèles** to refresh the list if the account takes longer to load. **Go uniquement** defaults on when Go models are detected. Turn it off to use other providers. Studio checks the session provider and model before sending a Go prompt and cancels the send on a mismatch.
+
+A listed model can still be restricted by workspace privacy settings or quotas. Review **Use balance** in your [OpenCode Go subscription](https://opencode.ai/docs/console/go/) to control charges beyond the allowance. Decision and embedding endpoints are separate from chat.
+
+## Background updates
+
+**Upgrading from 0.4.0 or Lutin Public?** Install 0.5.1 once using the setup program. The installed Studio client checks the latest stable release on this GitHub repository about ten seconds after launch and every six hours while it runs. If a newer version is available, Studio downloads it in the background. A message in the status bar tells you when it is ready. Close Studio normally to apply it silently. The new version opens the next time you launch Studio.
 
 Open **Réglages → À propos** to check manually or disable automatic updates, including a pending installation. A standalone executable outside the normal installation folder only checks on request. No background service runs while Studio is closed.
 
@@ -19,7 +25,7 @@ Turn off **Apparence → Animations** for static poses and indicators. The nativ
 ## First session
 
 1. Open a trusted folder with **Ctrl + O**. Start a session with **Ctrl + N**.
-2. Open **Modèles et fournisseurs**. Use **Connecter Go** with an API key from your subscribed [OpenCode Go workspace](https://opencode.ai/docs/console/go/) and select an **opencode-go/** model. Other providers use OpenCode’s authentication flow. Available models depend on your credentials and provider configuration.
+2. Open **Modèles et fournisseurs**. Choose **Connexion Go par navigateur** and select the workspace with your Go subscription. Pick an **opencode-go/** model.
 3. Review the outgoing text in **Aperçu**, then send with **Ctrl + Enter**. OpenCode can run tools in the project. Review command and file permissions before granting access.
 4. Use **Ctrl + K** for commands, **Ctrl + ,** for settings and **Ctrl + 2** for usage. The dashboard groups activity by project, time period, tool and model. It reports cache reads separately.
 
@@ -59,7 +65,7 @@ The full suite runs with `cargo test --release --locked -- --include-ignored --s
 Use NSIS 3 with makensis.exe on PATH. From this directory in the repository, point LUTIN_OPENCODE at the engine binary and run the following after the release build. In the compact source archive, use LICENSE and OpenCode-LICENSE.txt in the extracted directory instead of the two parent paths.
 
 ~~~powershell
-makensis.exe "/DAPP=$PWD\target\release\lutin-native.exe" "/DENGINE=$env:LUTIN_OPENCODE" "/DOUT=$PWD\Lutin-Studio-0.5.0-x64-setup.exe" "/DLICENSE=$PWD\..\LICENSE" "/DENGINE_LICENSE=$PWD\..\src-tauri\engine\LICENSE.txt" installer.nsi
+makensis.exe "/DAPP=$PWD\target\release\lutin-native.exe" "/DENGINE=$env:LUTIN_OPENCODE" "/DOUT=$PWD\Lutin-Studio-0.5.1-x64-setup.exe" "/DLICENSE=$PWD\..\LICENSE" "/DENGINE_LICENSE=$PWD\..\src-tauri\engine\LICENSE.txt" installer.nsi
 ~~~
 
 The installer creates a Start menu shortcut and a Windows uninstall entry for the current user. Use /S for silent setup. For an isolated unpack without registration, use /S /PORTABLE with /D= followed by an absolute destination as the final argument. Running an unpacked copy still uses the normal user profile. Uninstalling Studio leaves local data and OpenCode credentials in place.
@@ -71,8 +77,8 @@ Font licenses are in assets. Lutin and OpenCode retain their separate MIT notice
 Build the x64 installer with the exact version in Cargo.toml, the NSIS version fields and the filename. On the original release workstation, run this from the native directory using PowerShell 7.
 
 ~~~powershell
-.\sign-update.ps1 -Installer .\Lutin-Studio-0.5.0-x64-setup.exe
-$env:LUTIN_TEST_SETUP = (Resolve-Path .\Lutin-Studio-0.5.0-x64-setup.exe).Path
+.\sign-update.ps1 -Installer .\Lutin-Studio-0.5.1-x64-setup.exe
+$env:LUTIN_TEST_SETUP = (Resolve-Path .\Lutin-Studio-0.5.1-x64-setup.exe).Path
 cargo test --release --locked update::tests::release_signature -- --ignored
 ~~~
 

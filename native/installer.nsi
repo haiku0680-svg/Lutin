@@ -10,10 +10,10 @@ Name "${APPNAME}"
 OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\Lutin Studio"
 SetCompressor zlib
-VIProductVersion "0.5.0.0"
+VIProductVersion "0.5.1.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "Lutin Studio for Windows x64"
-VIAddVersionKey "FileVersion" "0.5.0"
+VIAddVersionKey "FileVersion" "0.5.1"
 VIAddVersionKey "LegalCopyright" "Lutin contributors"
 Var portable
 !insertmacro MUI_PAGE_WELCOME
@@ -79,7 +79,7 @@ Section "Lutin Studio"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Lutin Studio.lnk" "$INSTDIR\Lutin-Studio.exe"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${APPNAME}"
-  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.5.0"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.5.1"
   WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\Lutin-Studio.exe"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
