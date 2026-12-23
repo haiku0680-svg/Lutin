@@ -228,6 +228,7 @@ impl App {
         let flag = |name: &str, d| v[name].as_bool().unwrap_or(d);
         let number =
             |name: &str, d, min, max| v[name].as_u64().unwrap_or(d).clamp(min, max) as usize;
+        self.updates.enabled = flag("autoUpdate", true);
         self.motion = flag("motion", true);
         self.asleep = flag("asleep", false);
         self.brief = flag("brief", true);
@@ -241,7 +242,7 @@ impl App {
         self.settings.saved = self.prefs();
     }
     fn prefs(&self) -> V {
-        json!({"motion":self.motion,"asleep":self.asleep,"brief":self.brief,"dictationAuto":self.voice.auto,"speech":self.speaker.opts,"memory":self.budget,"file":self.eco.limit,"dedup":self.settings.no_repeat,"low":self.settings.concise_variants,"budget":self.settings.budget})
+        json!({"autoUpdate":self.updates.enabled,"motion":self.motion,"asleep":self.asleep,"brief":self.brief,"dictationAuto":self.voice.auto,"speech":self.speaker.opts,"memory":self.budget,"file":self.eco.limit,"dedup":self.settings.no_repeat,"low":self.settings.concise_variants,"budget":self.settings.budget})
     }
     pub fn save_prefs(&mut self) {
         let v = self.prefs();
@@ -349,6 +350,7 @@ impl App {
                 .collapsible(false)
                 .open(&mut self.settings.palette)
                 .show(ctx, |ui| {
+                    effects::entrance(ui, "palette", self.motion, 0);
                     let resp = ui.add(
                         TextEdit::singleline(&mut self.settings.query)
                             .desired_width(f32::INFINITY)
@@ -428,6 +430,7 @@ impl App {
             });
         egui::CentralPanel::default().frame(egui::Frame::new().fill(c[0]).inner_margin(24)).show(ctx,|ui|{
  let page=self.settings.page;
+ effects::entrance(ui,("settings",page),self.motion,0);
  ui.horizontal(|ui|{
  ui.label(RichText::new(NAMES[page]).font(skin::font("bold",25.)));
  if (3..=8).contains(&page)&&ui.add_enabled(!self.waiting,egui::Button::new("Actualiser")).clicked(){self.settings.refresh=true}
@@ -451,7 +454,7 @@ impl App {
  ui.label("Client Windows natif · Rust, egui, OpenCode, Whisper et voix Windows");
  ui.hyperlink_to("Code source et licence MIT","https://github.com/haiku0680-svg/Lutin");
  ui.hyperlink_to("Versions et mises à jour","https://github.com/haiku0680-svg/Lutin/releases");
- ui.label("Bricolage Grotesque   /   Pixelify Sans   /   JetBrains Mono");}
+ ui.label("Bricolage Grotesque   /   Pixelify Sans   /   JetBrains Mono");self.updates.ui(ui);}
  _=>{ui.heading("Préparation locale des messages");ui.checkbox(&mut self.brief,"Demander une réponse courte");
  ui.checkbox(&mut self.settings.concise_variants,"Préférer low ou minimal à la sélection d’un modèle");
  ui.checkbox(&mut self.settings.no_repeat,"Omettre les extraits identiques déjà présents dans le contexte récent");
@@ -512,7 +515,7 @@ impl App {
                 theme.sprite(ui, self.settings.mood, 8., self.motion);
                 ui.vertical(|ui| {
                     ui.heading(MOODS[self.settings.mood]);
-                    theme.scan(ui, self.motion);
+                    effects::scanner(ui, theme.c, self.settings.mood, self.motion);
                     if ui
                         .button(if self.settings.parade.is_some() {
                             "Arrêter"
@@ -622,7 +625,7 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.heading(format!("Voix Windows  ·  {}", sp.voices.len()));
                     if !sp.current.is_empty() {
-                        t.scan(ui, self.motion)
+                        effects::voice(ui, t.c[11], self.motion)
                     }
                     if ui
                         .add_enabled(
@@ -693,7 +696,7 @@ impl App {
         ui.separator();
         ui.heading("Dictée hors ligne");
         ui.label("Whisper multilingue · les enregistrements restent sur cet ordinateur.");
-        self.voice.ui(ui, t.c[11]);
+        self.voice.ui(ui, t.c[11], self.motion);
         if self.voice.ready
             && ui
                 .add_enabled(

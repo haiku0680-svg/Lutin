@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 mod dashboard;
 mod eco;
+mod effects;
 mod engine;
 mod files;
 mod job;
@@ -8,6 +9,7 @@ mod memory;
 mod settings;
 mod speech;
 mod terminal;
+mod update;
 mod voice;
 mod worker;
 use eframe::egui::{self, Color32, RichText, ScrollArea, TextEdit, Ui};
@@ -63,6 +65,7 @@ fn main() -> eframe::Result {
     )
 }
 struct App {
+    updates: update::Updates,
     settings: settings::Settings,
     speaker: speech::Speaker,
     spoken: String,
@@ -97,6 +100,7 @@ struct App {
     error: String,
     waiting: bool,
     pending: bool,
+    jump: bool,
     last: Instant,
     login: Option<Child>,
     answers: V,
@@ -110,6 +114,7 @@ impl App {
     fn new(dir: String, db: Memory, root: PathBuf) -> Self {
         let link = worker::start(dir.clone());
         let mut app = Self {
+            updates: update::Updates::new(&root),
             settings: settings::Settings::default(),
             speaker: speech::Speaker::new(),
             spoken: String::new(),
@@ -148,6 +153,7 @@ impl App {
             error: String::new(),
             waiting: false,
             pending: false,
+            jump: false,
             last: Instant::now(),
             login: None,
             answers: json!({}),
@@ -264,6 +270,8 @@ impl App {
                     self.files.diff = V::Null;
                     self.eco.invalidate();
                     self.spoken.clear();
+                    self.jump = false;
+                    self.hello = None;
                     self.settings.child_queue.clear();
                     self.id = id;
                     self.snap = V::Null;
@@ -305,7 +313,7 @@ impl App {
                         }
                         self.spoken = key;
                     }
-                    if was_active && !self.active() {
+                    if (was_active || self.pending) && !self.active() {
                         self.hello = Some(Instant::now())
                     }
                     if self.select_model {
@@ -656,14 +664,18 @@ impl App {
                 self.file = Some(p)
             }
             if let Some(path) = &self.file {
-                ui.small(path.display().to_string());
+                ui.scope(|ui| {
+                    effects::entrance(ui, "file-chip", self.motion, 2);
+                    ui.small(path.display().to_string());
+                });
                 if ui.small_button("Retirer").clicked() {
                     self.file = None;
                     self.eco.attach(None);
                 }
             }
             ui.add_enabled_ui(!self.pending, |ui| {
-                self.voice.ui(ui, skin::THEMES[self.theme].c[11])
+                self.voice
+                    .ui(ui, skin::THEMES[self.theme].c[11], self.motion)
             });
             if ui
                 .small_button("Aperçu")
@@ -678,6 +690,7 @@ impl App {
         let resp = ui.add_enabled(
             !self.pending,
             TextEdit::multiline(&mut self.draft)
+                .id(egui::Id::new("compose-draft"))
                 .frame(false)
                 .desired_rows(if self.terminal.visible { 2 } else { 3 })
                 .desired_width(f32::INFINITY)
@@ -761,13 +774,35 @@ impl App {
     }
     fn thread(&mut self, ui: &mut Ui) {
         let mut job = None;
-        ScrollArea::vertical()
+        let scroll = ScrollArea::vertical()
             .id_salt(("chat", &self.id))
             .stick_to_bottom(true)
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 self.draw_messages(ui, &mut job);
+                if std::mem::take(&mut self.jump) {
+                    ui.scroll_to_cursor(Some(egui::Align::BOTTOM));
+                }
             });
+        if scroll.content_size.y - scroll.inner_rect.height() - scroll.state.offset.y > 48. {
+            egui::Area::new(egui::Id::new("thread-jump"))
+                .pivot(egui::Align2::CENTER_BOTTOM)
+                .fixed_pos(scroll.inner_rect.center_bottom() - egui::vec2(0., 12.))
+                .movable(false)
+                .show(ui.ctx(), |ui| {
+                    effects::entrance(ui, "rise", self.motion, 3);
+                    if ui
+                        .button(if self.active() {
+                            "↓   Suivre la réponse"
+                        } else {
+                            "↓   Dernier message"
+                        })
+                        .clicked()
+                    {
+                        self.jump = true;
+                    }
+                });
+        }
         if let Some(j) = job {
             self.send(j)
         }
@@ -775,6 +810,7 @@ impl App {
     fn draw_messages(&mut self, ui: &mut Ui, job: &mut Option<Job>) {
         for msg in items(&self.snap["messages"]) {
             ui.push_id(s(msg, "id"), |ui| {
+                effects::entrance(ui, "message", self.motion, 3);
                 ui.add_space(7.);
                 match s(msg, "type") {
                     "user" => {
@@ -792,12 +828,16 @@ impl App {
                         ui.horizontal(|ui| {
                             let key = s(msg, "id");
                             let playing = self.speaker.current == key;
-                            skin::THEMES[self.theme].sprite(
+                            skin::THEMES[self.theme].draw_sprite(
                                 ui,
                                 if playing { 2 } else { 0 },
                                 1.5,
                                 playing && self.motion,
+                                playing,
                             );
+                            if playing {
+                                effects::voice(ui, skin::THEMES[self.theme].c[11], self.motion)
+                            }
                             if items(&msg["content"]).iter().any(|v| v["type"] == "text")
                                 && ui
                                     .add_enabled(
@@ -954,7 +994,11 @@ impl App {
     }
 }
 impl eframe::App for App {
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        self.updates.install_on_exit()
+    }
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.updates.tick();
         self.render(ctx);
         self.save_prefs();
     }

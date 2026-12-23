@@ -1,5 +1,5 @@
+use crate::effects;
 use eframe::egui::*;
-use std::time::Duration;
 #[derive(Clone, Copy)]
 pub struct Theme {
     pub name: &'static str,
@@ -89,17 +89,32 @@ impl Theme {
         ctx.set_style(style)
     }
     pub fn sprite(self, ui: &mut Ui, mood: usize, scale: f32, animate: bool) -> Response {
+        self.draw_sprite(ui, mood, scale, animate, false)
+    }
+    pub fn draw_sprite(
+        self,
+        ui: &mut Ui,
+        mood: usize,
+        scale: f32,
+        animate: bool,
+        speaking: bool,
+    ) -> Response {
         const FRAMES: &[u8; 72000] = include_bytes!("../assets/sprite.bin");
         let (r, response) = ui.allocate_exact_size(Vec2::splat(15. * scale), Sense::click());
-        let tick = if animate {
-            (ui.input(|i| i.time) * 8.) as usize % [40, 16, 8, 8, 16, 16, 16, 32][mood]
-        } else {
-            0
-        };
-        if animate {
-            ui.ctx()
-                .request_repaint_after(Duration::from_millis(if mood == 0 { 120 } else { 60 }))
+        if !ui.is_rect_visible(r) {
+            return response;
         }
+        let tick = if animate {
+            (effects::clock(ui, 125) / 125) as usize % [40, 16, 8, 8, 16, 16, 16, 32][mood]
+        } else {
+            [0, 6, 6, 0, 0, 4, 6, 4][mood]
+        };
+        let hop = if speaking && animate && effects::clock(ui, 240) % 480 >= 240 {
+            2.
+        } else {
+            0.
+        };
+        let r = r.translate(vec2(0., -hop));
         let start = (mood * 40 + tick) * 225;
         let colors = [0, 18, 19, 20, 21, [11, 17, 10, 16, 14, 15, 13, 10][mood]];
         for (i, &ink) in FRAMES[start..start + 225].iter().enumerate() {
@@ -108,30 +123,14 @@ impl Theme {
                 ui.painter().rect_filled(
                     Rect::from_min_size(pos, Vec2::splat(scale)),
                     0,
-                    self.c[colors[ink as usize]],
+                    self.c[colors[ink as usize]].gamma_multiply(if mood == 7 { 0.8 } else { 1. }),
                 );
             }
         }
         response
     }
     pub fn scan(self, ui: &mut Ui, animate: bool) {
-        let (r, _) = ui.allocate_exact_size(vec2(54., 6.), Sense::hover());
-        let t = if animate {
-            (ui.input(|i| i.time) / 0.07) as i32 % 14
-        } else {
-            3
-        };
-        for i in 0..8 {
-            let distance = (i - (7 - (7 - t).abs())).unsigned_abs() as usize;
-            ui.painter().rect_filled(
-                Rect::from_min_size(r.min + vec2(i as f32 * 7., 0.), Vec2::splat(5.)),
-                0,
-                self.c[11].gamma_multiply([1., 0.65, 0.38, 0.22, 0.12][distance.min(4)]),
-            );
-        }
-        if animate {
-            ui.ctx().request_repaint_after(Duration::from_millis(60))
-        }
+        effects::scanner(ui, self.c, 2, animate)
     }
     pub fn dots(self, ui: &Ui) {
         let r = ui.max_rect();
@@ -145,7 +144,7 @@ impl Theme {
             }
         }
     }
-    pub fn card(self, ui: &mut Ui, index: usize, width: f32) -> Response {
+    pub fn card(self, ui: &mut Ui, index: usize, width: f32, motion: bool) -> Response {
         let labels = [
             (
                 "Explorer le projet",
@@ -164,12 +163,21 @@ impl Theme {
         let (r, resp) = ui.allocate_exact_size(vec2(width, 68.), Sense::click());
         let p = ui.painter();
         let hover = resp.hovered();
+        let k = if motion {
+            ui.ctx()
+                .animate_bool_with_time(resp.id.with("hover"), hover, 0.09)
+        } else {
+            u8::from(hover) as f32
+        };
         let c = self.c;
         p.rect(
             r,
             2,
-            c[if hover { 2 } else { 1 }],
-            Stroke::new(1_f32, c[if hover { 11 } else { 6 }]),
+            effects::mix(c[1], c[2], k),
+            Stroke::new(
+                1_f32,
+                effects::mix(c[6], effects::mix(c[6], c[11], 0.65), k),
+            ),
             StrokeKind::Inside,
         );
         if hover {

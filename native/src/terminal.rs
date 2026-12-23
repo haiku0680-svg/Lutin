@@ -119,7 +119,7 @@ impl Tab {
             selection: None,
         })
     }
-    fn ui(&mut self, ui: &mut Ui, theme: Theme, focus: bool) -> Result<(), String> {
+    fn ui(&mut self, ui: &mut Ui, theme: Theme, motion: bool, focus: bool) -> Result<(), String> {
         if self.exit.is_none() {
             self.exit = self
                 .child
@@ -281,6 +281,7 @@ impl Tab {
                     && screen.scrollback() == 0
                     && !screen.hide_cursor()
                     && resp.has_focus()
+                    && crate::effects::blink(ui, motion)
                 {
                     painter.rect_filled(egui::Rect::from_min_size(pos, vec2(2., ch)), 0, c[11]);
                 }
@@ -389,7 +390,7 @@ impl Terminal {
             self.add(dir, false, ctx)
         }
     }
-    pub fn panel(&mut self, ctx: &Context, dir: &str, theme: Theme) {
+    pub fn panel(&mut self, ctx: &Context, dir: &str, theme: Theme, motion: bool) {
         if !self.visible {
             return;
         }
@@ -401,6 +402,11 @@ impl Terminal {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.colored_label(theme.c[11], "TERMINAL");
+                    if crate::effects::blink(ui, motion) {
+                        ui.colored_label(theme.c[11], "▮");
+                    } else {
+                        ui.colored_label(egui::Color32::TRANSPARENT, "▮");
+                    }
                     if ui.button("+ PowerShell").clicked() {
                         self.add(dir, false, ctx)
                     }
@@ -460,7 +466,7 @@ impl Terminal {
                     ui.colored_label(theme.c[15], &self.error);
                 }
                 if let Some(tab) = self.tabs.get_mut(self.index)
-                    && let Err(e) = tab.ui(ui, theme, std::mem::take(&mut self.focus))
+                    && let Err(e) = tab.ui(ui, theme, motion, std::mem::take(&mut self.focus))
                 {
                     self.error = e
                 }

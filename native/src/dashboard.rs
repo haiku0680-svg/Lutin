@@ -167,6 +167,9 @@ impl Dashboard {
         });
         ui.separator();
         if self.stats.is_null() {
+            if waiting || self.refresh {
+                crate::effects::skeleton(ui, theme.c, motion);
+            }
             ui.label(if waiting || self.refresh {
                 "Chargement des statistiques…"
             } else {

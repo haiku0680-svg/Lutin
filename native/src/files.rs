@@ -11,6 +11,9 @@ pub struct Files {
     pub changes: bool,
     session: bool,
     notice: String,
+    line: usize,
+    highlight: Option<(usize, Instant)>,
+    loading: bool,
 }
 impl Files {
     fn load(&mut self, root: &str) {
@@ -98,11 +101,36 @@ impl App {
                 }
             });
             if refresh {
+                files.loading = true;
                 files.diff = V::Null;
                 let session = files.session;
                 self.send(Job::Diff(session));
                 return;
             }
+            if files.loading && self.waiting {
+                ui.horizontal(|ui| {
+                    let (r, _) =
+                        ui.allocate_exact_size(egui::Vec2::splat(16.), egui::Sense::hover());
+                    let angle = if self.motion {
+                        effects::clock(ui, 100) / 100 % 8
+                    } else {
+                        0
+                    };
+                    for i in 0..8 {
+                        let dir = egui::Vec2::angled(i as f32 * std::f32::consts::FRAC_PI_4);
+                        ui.painter().line_segment(
+                            [r.center() + dir * 4., r.center() + dir * 7.],
+                            egui::Stroke::new(
+                                2_f32,
+                                effects::mix(c[7], c[11], 1. - ((angle + 8 - i) % 8) as f32 / 8.),
+                            ),
+                        );
+                    }
+                    ui.small("Chargement des modifications…");
+                });
+                return;
+            }
+            files.loading = false;
             if files.diff.is_null() {
                 ui.small("Choisissez Git ou Session pour charger les modifications.");
                 return;
@@ -203,6 +231,8 @@ impl App {
                 files.loaded = false;
                 files.query.clear()
             } else {
+                files.line = 1;
+                files.highlight = None;
                 files.open(PathBuf::from(&self.dir).join(path))
             }
         }
@@ -214,14 +244,79 @@ impl App {
                 .open(&mut open)
                 .default_size([680., 450.])
                 .show(ui.ctx(), |ui| {
+                    effects::entrance(ui, "file-preview", self.motion, 0);
                     if ui
                         .add_enabled(!self.pending, egui::Button::new("Joindre au brouillon"))
                         .clicked()
                     {
                         attach = true
                     }
-                    ScrollArea::both().show(ui, |ui| {
-                        ui.monospace(body);
+                    let lines: Vec<_> = body.lines().collect();
+                    let mut jump = false;
+                    ui.horizontal(|ui| {
+                        ui.label("Ligne");
+                        ui.add(egui::DragValue::new(&mut files.line).range(1..=lines.len().max(1)));
+                        if ui.button("Aller").clicked() {
+                            jump = true;
+                            files.highlight = Some((files.line - 1, Instant::now()));
+                        }
+                        ui.small(format!("sur {}", lines.len()));
+                    });
+                    let mut area = ScrollArea::both().id_salt(path);
+                    if jump {
+                        area = area.vertical_scroll_offset(
+                            ((files.line - 1) as f32 * 20. - ui.available_height() / 2.).max(0.),
+                        );
+                    }
+                    ui.spacing_mut().item_spacing.y = 0.;
+                    area.show_rows(ui, 20., lines.len(), |ui, range| {
+                        for i in range {
+                            let (r, _) = ui.allocate_exact_size(
+                                egui::vec2(ui.available_width(), 20.),
+                                egui::Sense::hover(),
+                            );
+                            if let Some((line, time)) = files.highlight
+                                && line == i
+                                && time.elapsed().as_millis() < 2400
+                            {
+                                let ms = time.elapsed().as_millis();
+                                let k = if self.motion && matches!(ms / 192, 1 | 3) {
+                                    0.3
+                                } else {
+                                    1.
+                                };
+                                ui.painter()
+                                    .rect_filled(r, 0, c[11].gamma_multiply(0.16 * k));
+                                ui.painter().rect_filled(
+                                    egui::Rect::from_min_size(r.min, egui::vec2(2., 20.)),
+                                    0,
+                                    c[11].gamma_multiply(k),
+                                );
+                                ui.ctx().request_repaint_after(Duration::from_millis(
+                                    if ms < 768 {
+                                        32
+                                    } else {
+                                        2400 - ms.min(2399) as u64
+                                    },
+                                ));
+                            }
+                            ui.painter().text(
+                                r.left_center() + egui::vec2(48., 0.),
+                                egui::Align2::RIGHT_CENTER,
+                                (i + 1).to_string(),
+                                egui::FontId::monospace(11.),
+                                c[10],
+                            );
+                            ui.put(
+                                egui::Rect::from_min_size(
+                                    r.min + egui::vec2(60., 0.),
+                                    egui::vec2((r.width() - 60.).max(1.), 20.),
+                                ),
+                                egui::Label::new(RichText::new(lines[i]).monospace())
+                                    .extend()
+                                    .selectable(true),
+                            );
+                        }
                     });
                 });
             if attach {

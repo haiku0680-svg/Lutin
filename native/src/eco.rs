@@ -284,6 +284,7 @@ impl App {
                 .open(&mut self.eco.preview)
                 .default_size([560., 360.])
                 .show(ui.ctx(), |ui| {
+                    effects::entrance(ui, "prompt-preview", self.motion, 0);
                     if self.eco.full
                         && let Some(path) = &self.file
                     {

@@ -23,15 +23,15 @@ impl App {
             } else {
                 1
             }
-        } else if self
-            .hello
-            .is_some_and(|t| t.elapsed() < Duration::from_secs(2))
-        {
-            6
-        } else if self.asleep {
-            7
         } else {
-            0
+            let settled = self
+                .hello
+                .map_or(0, |t| effects::settled(t.elapsed().as_millis()));
+            if self.asleep && settled == 0 {
+                7
+            } else {
+                settled
+            }
         }
     }
     fn welcome(&mut self, ui: &mut Ui) {
@@ -117,7 +117,7 @@ impl App {
                 "Écris des tests pour ",
                 "Passe en revue mes modifications non validées et signale les problèmes éventuels.",
             ];
-            let columns = if width >= 440. { 2 } else { 1 };
+            let columns = if width > 520. { 2 } else { 1 };
             for row in 0..4 / columns {
                 ui.allocate_ui_with_layout(
                     vec2(width, 68.),
@@ -126,10 +126,16 @@ impl App {
                         for col in 0..columns {
                             let i = row * columns + col;
                             if theme
-                                .card(ui, i, (width - 8. * (columns - 1) as f32) / columns as f32)
+                                .card(
+                                    ui,
+                                    i,
+                                    (width - 8. * (columns - 1) as f32) / columns as f32,
+                                    self.motion,
+                                )
                                 .clicked()
                             {
                                 self.draft.push_str(prompts[i]);
+                                self.settings.focus = true;
                             }
                         }
                     },
@@ -146,6 +152,10 @@ impl App {
     }
     pub fn render(&mut self, ctx: &egui::Context) {
         self.receive();
+        let duration = if self.motion { 0.16 } else { 0. };
+        if ctx.style().animation_time != duration {
+            ctx.style_mut(|v| v.animation_time = duration)
+        }
         self.voice.update(ctx, &mut self.draft);
         let skin = skin::THEMES[self.theme];
         let c = skin.c;
@@ -253,9 +263,11 @@ impl App {
                         if ui.small_button("Arrêter la lecture").clicked() {
                             self.speaker.stop()
                         }
-                        skin.scan(ui, self.motion)
-                    } else if self.active() || self.waiting {
-                        skin.scan(ui, self.motion)
+                        effects::voice(ui, c[11], self.motion)
+                    } else if (1..=6).contains(&mood) {
+                        effects::scanner(ui, c, mood, self.motion)
+                    } else if self.waiting {
+                        effects::loader(ui, c[11], self.motion)
                     } else {
                         ui.colored_label(if self.cat.is_null() { c[15] } else { c[13] }, "■");
                     }
@@ -295,6 +307,12 @@ impl App {
                             .color(c[10])
                             .size(12.),
                         );
+                        if let Some(msg) = self.updates.banner() {
+                            if ui.small_button(msg).clicked() {
+                                self.settings.page(10)
+                            }
+                            return;
+                        }
                         let t = &self.snap["info"]["tokens"];
                         if !t.is_null() {
                             ui.small(format!(
@@ -309,7 +327,7 @@ impl App {
             self.settings_view(ctx);
             return;
         }
-        self.terminal.panel(ctx, &self.dir, skin);
+        self.terminal.panel(ctx, &self.dir, skin, self.motion);
         if self.dash.visible {
             if self.dash.refresh && !self.waiting {
                 let j = self.dash.request();
@@ -373,17 +391,26 @@ impl App {
                 egui::Frame::new()
                     .fill(c[1])
                     .inner_margin(10)
-                    .stroke(egui::Stroke::new(
-                        1_f32,
-                        if self.draft.is_empty() { c[7] } else { c[11] },
-                    ))
+                    .stroke(egui::Stroke::new(1_f32, {
+                        let id = egui::Id::new("compose-draft");
+                        let focus = ctx.memory(|m| m.has_focus(id));
+                        let k = if self.motion {
+                            ctx.animate_bool_with_time(id.with("border"), focus, 0.09)
+                        } else {
+                            u8::from(focus) as f32
+                        };
+                        effects::mix(c[7], c[11], k)
+                    }))
                     .corner_radius(4)
                     .show(ui, |ui| {
                         egui::ScrollArea::vertical()
                             .id_salt("composer-scroll")
                             .auto_shrink([false, true])
                             .max_height((ctx.screen_rect().height() * 0.4).max(180.))
-                            .show(ui, |ui| self.composer(ui));
+                            .show(ui, |ui| {
+                                effects::entrance(ui, "compose", self.motion, 3);
+                                self.composer(ui)
+                            });
                     });
             });
         egui::CentralPanel::default()
@@ -397,7 +424,10 @@ impl App {
                     skin.dots(ui);
                     ScrollArea::vertical()
                         .auto_shrink([false, false])
-                        .show(ui, |ui| self.welcome(ui));
+                        .show(ui, |ui| {
+                            effects::entrance(ui, "welcome", self.motion, 0);
+                            self.welcome(ui)
+                        });
                 } else {
                     self.thread(ui)
                 }
