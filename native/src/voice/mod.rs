@@ -1,6 +1,6 @@
 //! Dictée locale. Le périphérique reste fermé jusqu'au clic sur « Dicter ».
 mod assets;
-mod download;
+pub(crate) mod download;
 mod transcribe;
 use assets::{ENGINE_ARCHIVE, ENGINE_VERSION, Layout, MODEL};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -365,8 +365,13 @@ impl Voice {
             self.setup = true
         }
     }
-    pub fn ui(&mut self, ui: &mut Ui, accent: egui::Color32) {
+    pub fn ui(&mut self, ui: &mut Ui, accent: egui::Color32, motion: bool) {
         if let Some(mic) = &self.mic {
+            let (dot, _) = ui.allocate_exact_size(egui::Vec2::splat(4.), egui::Sense::hover());
+            if !motion || (crate::effects::clock(ui, 400) / 400).is_multiple_of(2) {
+                ui.painter()
+                    .rect_filled(dot, 0, ui.visuals().error_fg_color);
+            }
             let n = mic.level.load(Ordering::Relaxed) / 8;
             let (rect, _) = ui.allocate_exact_size(egui::vec2(60., 18.), egui::Sense::hover());
             for i in 0..12 {
@@ -409,7 +414,7 @@ impl Voice {
                 self.cancel.store(true, Ordering::Relaxed)
             }
         } else if self.worker.is_some() {
-            ui.spinner();
+            crate::effects::loader(ui, accent, motion);
             ui.label("Transcription locale…");
         } else {
             if ui
