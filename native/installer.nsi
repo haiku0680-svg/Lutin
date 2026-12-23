@@ -10,10 +10,10 @@ Name "${APPNAME}"
 OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\Lutin Studio"
 SetCompressor zlib
-VIProductVersion "0.4.0.0"
+VIProductVersion "0.5.0.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "Lutin Studio for Windows x64"
-VIAddVersionKey "FileVersion" "0.4.0"
+VIAddVersionKey "FileVersion" "0.5.0"
 VIAddVersionKey "LegalCopyright" "Lutin contributors"
 Var portable
 !insertmacro MUI_PAGE_WELCOME
@@ -28,6 +28,17 @@ Var portable
 Function .onInit
   ${GetParameters} $0
   ClearErrors
+  ${GetOptions} $0 "/WAITPID=" $1
+  IfErrors portable_check
+  System::Call 'kernel32::OpenProcess(i 0x100000, i 0, i r1) p.r2'
+  StrCmp $2 0 portable_check
+  System::Call 'kernel32::WaitForSingleObject(p r2, i 60000) i.r3'
+  System::Call 'kernel32::CloseHandle(p r2)'
+  StrCmp $3 0 portable_check
+  SetErrorLevel 2
+  Quit
+  portable_check:
+  ClearErrors
   ${GetOptions} $0 "/PORTABLE" $1
   IfErrors done
   StrCpy $portable "1"
@@ -38,6 +49,25 @@ FunctionEnd
 Section "Lutin Studio"
   SetShellVarContext current
   SetOutPath "$INSTDIR"
+  ; Refuse to overwrite either running binary. Leave the existing version intact.
+  IfFileExists "$INSTDIR\Lutin-Studio.exe" 0 engine_check
+  ClearErrors
+  FileOpen $4 "$INSTDIR\Lutin-Studio.exe" a
+  IfErrors busy
+  FileClose $4
+  engine_check:
+  IfFileExists "$INSTDIR\engine\opencode-cli.exe" 0 write_files
+  ClearErrors
+  FileOpen $4 "$INSTDIR\engine\opencode-cli.exe" a
+  IfErrors busy
+  FileClose $4
+  Goto write_files
+  busy:
+  IfSilent +2
+  MessageBox MB_OK "Close Lutin Studio and its engine, then run setup again."
+  SetErrorLevel 3
+  Quit
+  write_files:
   File "/oname=Lutin-Studio.exe" "${APP}"
   File "/oname=LICENSE.txt" "${LICENSE}"
   File "assets\*-LICENSE.txt"
@@ -49,7 +79,7 @@ Section "Lutin Studio"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Lutin Studio.lnk" "$INSTDIR\Lutin-Studio.exe"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${APPNAME}"
-  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.4.0"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.5.0"
   WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\Lutin-Studio.exe"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
