@@ -1,29 +1,35 @@
 # Lutin Studio
 
-Lutin Studio is a Windows desktop client for OpenCode. Version 0.5.0 adds signed background updates and restores more of the original Lutin animations in the native Rust client. The interface is in French.
+Lutin Studio is a Windows desktop client for OpenCode. Version 0.5.1 fixes OpenCode Go discovery and adds browser sign-in and a Go-only mode. The interface is in French.
 
-[**Download the Windows x64 installer**](https://github.com/haiku0680-svg/Lutin/releases/download/v0.5.0/Lutin-Studio-0.5.0-x64-setup.exe) · [Release notes and checksums](https://github.com/haiku0680-svg/Lutin/releases/tag/v0.5.0) · [Native source and build instructions](native/README.md)
+[**Download the Windows x64 installer**](https://github.com/haiku0680-svg/Lutin/releases/download/v0.5.1/Lutin-Studio-0.5.1-x64-setup.exe) · [Release notes and checksums](https://github.com/haiku0680-svg/Lutin/releases/tag/v0.5.1) · [Native source and build instructions](native/README.md)
 
 ## Install on Windows
 
-1. Download **Lutin-Studio-0.5.0-x64-setup.exe**. The installer includes OpenCode 2.4.2. The native app runs without Node.js, Rust or WebView2 installed.
+1. Download **Lutin-Studio-0.5.1-x64-setup.exe**. The installer includes OpenCode 2.4.2. The native app runs without Node.js, Rust or WebView2 installed.
 2. Compare the SHA-256 hash with **SHA256SUMS.txt** on the release page. The installer has a separate update signature. It has no Windows publisher certificate.
 3. Close any running copy of Studio, run the installer and open **Lutin Studio** from the Start menu. It installs for your account alongside Lutin Public. Both use your existing OpenCode profile.
-4. Open a trusted folder with **Ctrl + O**, select a model and connect your own provider if required. To use OpenCode Go, choose **Connecter Go**, enter your subscribed workspace’s API key and pick an **opencode-go/** model.
+4. Open a trusted folder with **Ctrl + O**, select a model and connect your own provider if required. Choose **Connexion Go par navigateur** and select the workspace with your Go subscription. Pick an **opencode-go/** model.
 
 ~~~powershell
-Get-FileHash .\Lutin-Studio-0.5.0-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Lutin-Studio-0.5.1-x64-setup.exe -Algorithm SHA256
 ~~~
 
 For unattended installation, run this from the download directory after checking the hash.
 
 ~~~powershell
-Start-Process .\Lutin-Studio-0.5.0-x64-setup.exe -ArgumentList '/S' -Wait
+Start-Process .\Lutin-Studio-0.5.1-x64-setup.exe -ArgumentList '/S' -Wait
 ~~~
 
-## Background updates in 0.5.0
+## OpenCode Go in 0.5.1
 
-**Upgrading from 0.4.0 or Lutin Public?** Install 0.5.0 once using the setup program. The installed Studio client checks the latest stable release on this GitHub repository about ten seconds after launch and every six hours while it runs. If a newer version is available, Studio downloads it in the background. A message in the status bar tells you when it is ready. Close Studio normally to apply it silently. The new version opens the next time you launch Studio.
+Open the **Modèles** tab. Studio waits for OpenCode to load the workspace catalog and counts active Go chat models. Use **Actualiser les modèles** to refresh the list if the account takes longer to load. **Go uniquement** defaults on when Go models are detected. Turn it off to use other providers. Studio checks the session provider and model before sending a Go prompt and cancels the send on a mismatch.
+
+A listed model can still be restricted by workspace privacy settings or quotas. Review **Use balance** in your [OpenCode Go subscription](https://opencode.ai/docs/console/go/) to control charges beyond the allowance. Decision and embedding endpoints are separate from chat.
+
+## Background updates
+
+**Upgrading from 0.4.0 or Lutin Public?** Install 0.5.1 once using the setup program. The installed Studio client checks the latest stable release on this GitHub repository about ten seconds after launch and every six hours while it runs. If a newer version is available, Studio downloads it in the background. A message in the status bar tells you when it is ready. Close Studio normally to apply it silently. The new version opens the next time you launch Studio.
 
 Open **Réglages → À propos** to check manually or disable automatic updates, including a pending installation. A standalone executable outside the normal installation folder only checks on request. No background service runs while Studio is closed.
 
