@@ -40,9 +40,14 @@ pub fn login(id: &str, dir: &str) -> Result<Child> {
     if !valid_id(id) {
         return Err("Identifiant invalide".into());
     }
-    Command::new(exe()?)
-        .current_dir(dir)
-        .args(["auth", "login", id, "--standalone"])
+    let mut cmd = Command::new(exe()?);
+    cmd.current_dir(dir).args(["auth", "login"]);
+    if matches!(id, "opencode-go" | "opencode") {
+        cmd.args(["opencode", "--method", "device"]);
+    } else {
+        cmd.arg(id);
+    }
+    cmd.arg("--standalone")
         .creation_flags(0x10)
         .spawn()
         .map_err(|e| e.to_string())
@@ -180,17 +185,28 @@ impl Server {
     pub fn catalog(&self) -> Result<V> {
         let mut models = V::Null;
         let mut providers = V::Null;
-        for _ in 0..12 {
+        for attempt in 0..24 {
             providers = self.get("/integration")?;
             models = self.get("/model")?;
-            if !items(&providers).is_empty() && !items(&models).is_empty() {
+            // The first catalog can be a provisional list without Console entitlements.
+            let has_go = items(&models)
+                .iter()
+                .any(|m| m["providerID"] == "opencode-go" && m["enabled"] == true);
+            if !items(&providers).is_empty()
+                && !items(&models).is_empty()
+                && (has_go
+                    || attempt >= 12
+                        && !items(&providers)
+                            .iter()
+                            .any(|p| p["id"] == "opencode" && !items(&p["connections"]).is_empty()))
+            {
                 break;
             }
             thread::sleep(Duration::from_millis(350));
         }
         let mut names: Vec<_> = items(&models)
             .iter()
-            .filter(|v| v["enabled"] == true && v["type"] != "embedding")
+            .filter(|v| v["enabled"] == true && v["type"] != "embedding" && v["type"] != "decision")
             .map(|v| format!("{}/{}", s(v, "providerID"), s(v, "id")))
             .collect();
         names.sort();
@@ -274,6 +290,24 @@ fn live_catalog_and_empty_session() -> Result<()> {
         );
         let snap = server.snapshot(id)?;
         assert_eq!(snap["info"]["id"], id);
+        let mut verified = 0;
+        for model in items(&cat["models"])
+            .iter()
+            .filter_map(V::as_str)
+            .filter_map(|s| s.strip_prefix("opencode-go/"))
+        {
+            server.post(
+                &format!("/session/{id}/model"),
+                json!({"model":{"providerID":"opencode-go","id":model}}),
+            )?;
+            let info = server.get(&format!("/session/{id}"))?;
+            if info["model"]["providerID"] != "opencode-go" || info["model"]["id"] != model {
+                return Err(format!("Mismatch {model}"));
+            }
+            println!("GO_OK {model}");
+            verified += 1;
+        }
+        println!("Go sessions verified {verified}");
         Ok(())
     })();
     server

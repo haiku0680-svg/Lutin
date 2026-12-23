@@ -106,6 +106,7 @@ struct App {
     answers: V,
     select_model: bool,
     go: bool,
+    go_only: Option<bool>,
     key: Option<String>,
     brief: bool,
     file: Option<PathBuf>,
@@ -159,6 +160,7 @@ impl App {
             answers: json!({}),
             select_model: false,
             go: false,
+            go_only: None,
             key: None,
             brief: true,
             file: None,
@@ -166,6 +168,12 @@ impl App {
         app.load_prefs();
         app.reload();
         app.send(Job::Load);
+        if std::env::args_os()
+            .nth(2)
+            .is_some_and(|s| s == "--connect-go")
+        {
+            app.connect("opencode-go");
+        }
         app
     }
     fn reload(&mut self) {
@@ -257,10 +265,11 @@ impl App {
                         self.variant.clear();
                         self.model.clear()
                     }
-                    if self.go {
+                    if self.go && self.login.is_none() {
                         self.variant.clear();
                         self.model.clear();
-                        self.filter = "opencode-go/".into();
+                        self.go_only = Some(true);
+                        self.filter.clear();
                         self.tab = 0;
                         self.go = false;
                     }
@@ -349,6 +358,7 @@ impl App {
             if status.success() {
                 self.restart()
             } else {
+                self.go = false;
                 self.error = "Connexion annulée ou refusée par OpenCode.".into()
             }
         }
@@ -364,6 +374,15 @@ impl App {
                 Some(self.snap["info"].clone())
             }))
         }
+    }
+    fn go_count(&self) -> usize {
+        items(&self.cat["models"])
+            .iter()
+            .filter(|v| v.as_str().is_some_and(|s| s.starts_with("opencode-go/")))
+            .count()
+    }
+    fn go_locked(&self) -> bool {
+        self.go_only.unwrap_or_else(|| self.go_count() > 0)
     }
     fn active(&self) -> bool {
         let t = &self.snap["info"]["time"];
@@ -452,27 +471,35 @@ impl App {
             0 => {
                 let can_connect =
                     self.login.is_none() && !self.pending && !self.active() && !self.voice.busy();
-                let go = items(&self.cat["providers"])
+                let go = items(&self.cat["models"])
                     .iter()
-                    .any(|v| s(v, "id") == "opencode-go" && v["connected"] == true);
+                    .any(|m| m.as_str().is_some_and(|id| id.starts_with("opencode-go/")));
                 ui.colored_label(
                     if go {
                         skin::THEMES[self.theme].c[13]
                     } else {
                         skin::THEMES[self.theme].c[11]
                     },
-                    if go {
-                        "OpenCode Go  ·  configuré"
-                    } else {
-                        "OpenCode Go"
-                    },
+                    format!("OpenCode Go  ·  {} modèles actifs", self.go_count()),
                 );
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if ui
                         .add_enabled(
                             can_connect,
-                            egui::Button::new(if go { "Reconnecter" } else { "Connecter Go" }),
+                            egui::Button::new(if go {
+                                "Changer de compte Go"
+                            } else {
+                                "Connexion Go par navigateur"
+                            }),
                         )
+                        .clicked()
+                    {
+                        self.key = None;
+                        self.connect("opencode-go")
+                    }
+                    if ui
+                        .add_enabled(can_connect, egui::Button::new("Clé API"))
+                        .on_hover_text("Saisir la clé directement dans Lutin")
                         .clicked()
                     {
                         self.key = Some(String::new())
@@ -480,9 +507,27 @@ impl App {
                     if ui.button("Voir les modèles").clicked() {
                         self.variant.clear();
                         self.model.clear();
-                        self.filter = "opencode-go/".into()
+                        self.go_only = Some(true);
+                        self.filter.clear()
                     }
                 });
+                let mut locked = self.go_locked();
+                if ui.checkbox(&mut locked,"Go uniquement").on_hover_text("Bloque les envois hors opencode-go/. Vérifiez aussi Use balance dans la console Go.").changed(){
+                  self.go_only=Some(locked);self.filter.clear();
+                  if locked&&!self.model.starts_with("opencode-go/"){self.model.clear();self.variant.clear();}
+                }
+                if locked {
+                    ui.small("Go · vérifiez « Use balance » dans la console pour éviter le hors forfait.");
+                    if ui
+                        .add_enabled(
+                            !self.waiting && !self.active(),
+                            egui::Button::new("Actualiser les modèles"),
+                        )
+                        .clicked()
+                    {
+                        self.send(Job::Load)
+                    }
+                }
                 if let Some(key) = self.key.as_mut() {
                     ui.small("Clé du workspace abonné à Go. Elle sera enregistrée par OpenCode.");
                     ui.add(
@@ -506,7 +551,7 @@ impl App {
                     });
                 }
                 if self.login.is_some() {
-                    ui.label("Terminez la connexion dans la fenêtre OpenCode. Le catalogue se rechargera.");
+                    ui.label("Suivez les instructions OpenCode. Dans le navigateur, choisissez l’espace abonné à Go. Le catalogue se rechargera.");
                 }
                 ui.hyperlink_to("Console OpenCode", "https://opencode.ai/auth");
                 ui.separator();
@@ -517,12 +562,13 @@ impl App {
                 );
                 let q = self.filter.to_lowercase();
                 let mut auth = None;
-                if q == "opencode-go/"
+                if locked
+                    && !self.waiting
                     && !items(&self.cat["models"])
                         .iter()
                         .any(|m| m.as_str().unwrap_or("").starts_with("opencode-go/"))
                 {
-                    ui.small("Aucun modèle Go actif. Vérifiez la clé, l’abonnement et relancez le catalogue.");
+                    ui.small("Aucun modèle Go détecté. Vérifiez l’espace choisi et son abonnement. Les modèles opencode/ peuvent être facturés séparément.");
                 }
                 ScrollArea::vertical()
                     .id_salt("models")
@@ -530,12 +576,19 @@ impl App {
                     .show(ui, |ui| {
                         ui.small(format!(
                             "MODÈLES   /   {}",
-                            items(&self.cat["models"]).len()
+                            if locked {
+                                self.go_count()
+                            } else {
+                                items(&self.cat["models"]).len()
+                            }
                         ));
                         for m in items(&self.cat["models"])
                             .iter()
                             .filter_map(V::as_str)
-                            .filter(|m| m.to_lowercase().contains(&q))
+                            .filter(|m| {
+                                (!locked || m.starts_with("opencode-go/"))
+                                    && m.to_lowercase().contains(&q)
+                            })
                         {
                             if ui.selectable_label(self.model == m, m).clicked() {
                                 self.model = m.into();
@@ -702,7 +755,12 @@ impl App {
         }
         self.options(ui);
         let (tokens, allowed) = self.prepared();
-        let can = allowed
+        let blocked = self.go_locked() && !self.model.starts_with("opencode-go/");
+        if blocked && !self.model.is_empty() {
+            ui.small("Envoi bloqué · sélectionnez un modèle Go ou décochez Go uniquement.");
+        }
+        let can = !blocked
+            && allowed
             && !self.active()
             && !self.voice.busy()
             && !self.waiting
@@ -768,7 +826,8 @@ impl App {
                 }
             }
         });
-        if submit && !self.waiting {
+        if submit && !self.waiting && (!self.go_locked() || self.model.starts_with("opencode-go/"))
+        {
             self.send_prepared()
         }
     }

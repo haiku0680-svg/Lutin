@@ -113,6 +113,12 @@ fn run(server: &Server, dir: &str, id: &mut String, job: Job, tx: &Sender<Event>
             } else {
                 server.post(&format!("/session/{id}/model"), json!({"model":m}))?;
             }
+            if provider == "opencode-go" {
+                let info = server.get(&format!("/session/{id}"))?;
+                if info["model"]["providerID"] != provider || info["model"]["id"] != model {
+                    return Err("Modèle Go non confirmé par OpenCode. Envoi annulé.".into());
+                }
+            }
             server.post(&format!("/session/{id}/prompt"), payload)?;
             emit(Event::Sent)?;
             emit(Event::Sessions(server.sessions(dir)?))?;
@@ -191,6 +197,10 @@ fn go_roundtrip() {
                 json!([{"enabled":true,"providerID":"opencode-go","id":"demo","variants":[{"id":"low"}]}]),
             ),
             ("/session", json!({"id":"ses_1"})),
+            (
+                "/session/ses_1",
+                json!({"model":{"providerID":"opencode-go","id":"demo"}}),
+            ),
             ("/session/ses_1/prompt", json!({})),
             ("/session", json!([])),
             ("/session/ses_1", json!({"id":"ses_1"})),

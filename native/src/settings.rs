@@ -228,6 +228,7 @@ impl App {
         let flag = |name: &str, d| v[name].as_bool().unwrap_or(d);
         let number =
             |name: &str, d, min, max| v[name].as_u64().unwrap_or(d).clamp(min, max) as usize;
+        self.go_only = v["goOnly"].as_bool();
         self.updates.enabled = flag("autoUpdate", true);
         self.motion = flag("motion", true);
         self.asleep = flag("asleep", false);
@@ -242,7 +243,7 @@ impl App {
         self.settings.saved = self.prefs();
     }
     fn prefs(&self) -> V {
-        json!({"autoUpdate":self.updates.enabled,"motion":self.motion,"asleep":self.asleep,"brief":self.brief,"dictationAuto":self.voice.auto,"speech":self.speaker.opts,"memory":self.budget,"file":self.eco.limit,"dedup":self.settings.no_repeat,"low":self.settings.concise_variants,"budget":self.settings.budget})
+        json!({"goOnly":self.go_only,"autoUpdate":self.updates.enabled,"motion":self.motion,"asleep":self.asleep,"brief":self.brief,"dictationAuto":self.voice.auto,"speech":self.speaker.opts,"memory":self.budget,"file":self.eco.limit,"dedup":self.settings.no_repeat,"low":self.settings.concise_variants,"budget":self.settings.budget})
     }
     pub fn save_prefs(&mut self) {
         let v = self.prefs();
@@ -782,7 +783,7 @@ impl App {
  ui.horizontal_wrapped(|ui|{
  ui.colored_label(if m["enabled"]==true{c[13]}else{c[10]},"■");
  ui.monospace(s(m,"id"));ui.small(format!("{}   ·   contexte {}",s(m,"status"),m["limit"]["context"]));
- if m["enabled"]==true&&ui.small_button("Choisir").clicked(){
+ if m["enabled"]==true&&ui.add_enabled(!self.go_locked()||id=="opencode-go",egui::Button::new("Choisir")).clicked(){
  self.model=format!("{id}/{}",s(m,"id"));self.variant=if self.settings.concise_variants{eco::economical(&self.cat["variants"][&self.model]).into()}else{String::new()};self.command(6,ui.ctx())
  }
  });
